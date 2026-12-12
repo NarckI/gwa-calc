@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GWA Calculator · General weighted average and Latin honors checker for Filipino students</title>
+<meta name="description" content="Free GWA calculator: enter or paste your grades and units per semester, get your semester and cumulative general weighted average, check Dean's list and Latin honors (summa, magna, cum laude), and see what grades you need. Works for 1.00–5.00, 4.00 and percentage scales.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='bold' font-size='15' fill='white' text-anchor='middle'%3EG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script src="config.example.js"></script>
+<script src="config.js"></script>
+<script src="gwa.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><span class="logo">G</span><span id="siteName">GWA Calculator</span></a>
+  <span class="tag-free">Free · saved only on this device</span>
+  <span style="flex:1"></span>
+</div></header>
+
+<main class="wrap">
+  <section class="intro">
+    <h1>GWA calculator and Latin honors checker</h1>
+    <p>Type or paste your grades and units for each semester. See your semester and cumulative GWA, whether you're on track for Dean's list and Latin honors, and what grades you need to reach your goal.</p>
+  </section>
+
+  <div class="layout">
+    <div>
+      <section class="card settings">
+        <label class="field">Grading scale<select id="scale"></select></label>
+        <label class="field">GWA shown as<select id="rounding">
+          <option value="">Exact (4 decimals)</option>
+          <option value="2|round">Rounded to 2 decimals</option>
+          <option value="2|truncate">Cut to 2 decimals (no rounding)</option>
+          <option value="3|round">Rounded to 3 decimals</option>
+        </select></label>
+      </section>
+      <div id="terms"></div>
+      <div class="row"><button class="btn primary" id="addTerm">+ Add semester</button><button class="btn ghost" id="sample">Try an example</button><span style="flex:1"></span><button class="btn ghost sm" id="clearAll">Clear all</button></div>
+    </div>
+    <aside>
+      <section class="card summary" id="summary"></section>
+      <section class="card" id="target"></section>
+      <section class="card" id="rules"></section>
+      <div id="links"></div>
+    </aside>
+  </div>
+
+  <p class="muted small disclaimer">Honors rules differ per school (cutoffs, lowest allowed grade, residency, units load, subjects not counted such as NSTP). The cutoffs here are common examples you can edit: check your student handbook or registrar for the official rules. Your grades are saved only in this browser.</p>
+</main>
+
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<footer><div class="wrap"><span id="footName">GWA Calculator</span> · free to use<span id="contactLine"></span></div></footer>
+<script src="app.js"></script>
+</body>
+</html>
