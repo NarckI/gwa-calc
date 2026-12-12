@@ -1,0 +1,29 @@
+# GWA Calculator
+
+A free general weighted average (GWA) calculator and Latin honors checker for Filipino college students.
+
+- Enter or paste grades and units per semester (copy lines straight from the school portal)
+- Semester GWA with a Dean's list check, and cumulative GWA
+- Latin honors check (summa, magna, cum laude) with the lowest-grade rule and INC/DRP/failed grades;
+  cutoffs are editable because every school has its own
+- "What do I need?": the average needed on the remaining units to reach a target GWA
+- Subjects that are not counted (NSTP is marked automatically when pasted)
+- Scales: 1.00–5.00, 4.00–0.00 and percentage; exact, rounded or truncated display
+- Copy summary, print / save as PDF
+
+Everything stays in the browser (local storage). No build step, no libraries, no server.
+
+## Run
+
+Open `index.html`, or `python3 -m http.server 8799` in this folder.
+
+## Support box
+
+Copy `config.example.js` to `config.js` and fill in the GCash/Maya number, an optional QR image (`img/`),
+a Ko-fi link and optional links to other tools. `config.js` and `img/` are not committed.
+
+## Tests
+
+```bash
+node tests/test_gwa.js
+```
