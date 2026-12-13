@@ -167,7 +167,7 @@
       priorBox(opts) +
       '<div class="foot"><b>Unofficial: not made by, endorsed by or connected to Cebu Technological University.</b> This box is added by a browser add-on, not by the portal; your official grades are the ones in the portal and your registrar records. It reads only the grades shown on this page; nothing is sent anywhere. ' +
         'Dean\'s list and honors use example cutoffs (Dean\'s list ' + R.dean + ', no grade below ' + R.deanMin + '; cum laude ' + R.cum + ', magna ' + R.magna + ', summa ' + R.summa + '): check the CTU student handbook. Change rules or plan target grades in gwa-calc. ' +
-        'Free, made by a student: if it helped, <a href="https://ko-fi.com/narck" target="_blank" rel="noopener">☕ support it on Ko-fi</a>.</div>' +
+        'Free, made by a student: if it helped, ☕ tip via <a href="https://raw.githubusercontent.com/NarckI/conv/main/.github/gcash-qr.png" target="_blank" rel="noopener">GCash / Maya QR</a> or <a href="https://ko-fi.com/narck" target="_blank" rel="noopener">Ko-fi</a>.</div>' +
       '</div>';
   }
 
