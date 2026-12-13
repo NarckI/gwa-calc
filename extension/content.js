@@ -10,7 +10,7 @@
   const ext = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
 
   // ---------- storage: { terms: { id: { name, rows, saved } }, count: { code: bool }, hidden } ----------
-  let db = { terms: {}, count: {}, hidden: false };
+  let db = { terms: {}, include: Object.assign({}, P.INCLUDE), hidden: false };
   const load = () => new Promise((ok) => {
     if (ext) chrome.storage.local.get(KEY, (v) => ok((v && v[KEY]) || null));
     else { try { ok(JSON.parse(localStorage.getItem(KEY))); } catch (e) { ok(null); } }
@@ -22,8 +22,10 @@
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = (x, d) => (isFinite(x) ? x.toFixed(d) : '–');
-  const counts = (code) => (code in db.count ? db.count[code] : P.defaultCount(code));
-  const subjects = (rows) => rows.map((r) => ({ name: r.code, units: r.units, grade: r.state === 'graded' ? r.grade : '', exclude: !counts(r.code) }));
+  const kindOf = (r) => P.kind(r.code, r.desc);
+  const counts = (r) => { const k = kindOf(r); return k ? !!db.include[k] : true; };
+  const subjects = (rows) => rows.map((r) => ({ name: r.code, units: r.units, grade: r.state === 'graded' ? r.grade : '', exclude: !counts(r) }));
+  const LABEL = { pe: 'Count PE / PATHFIT', nstp: 'Count NSTP' };
   const STATE = { locked: '🔒 locked', pending: 'not posted', unknown: '?' };
 
   // ---------- panel ----------
@@ -48,6 +50,7 @@
     td.n{text-align:right;font-variant-numeric:tabular-nums}
     tr.off td{color:#8a93a6}
     .s{font-size:12px;color:#5b6478}
+    .sw{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:8px 0 2px;font-size:13px}.sw label{display:flex;gap:6px;align-items:center;cursor:pointer}
     details{margin-top:6px}summary{cursor:pointer;font-size:13px;color:#33507a}
     .foot{font-size:11.5px;color:#6b7386;margin-top:10px}
     @media (max-width:560px){.big{font-size:24px}.p{padding:12px}}
@@ -94,10 +97,12 @@
       (locked || pending || other ? '<div class="warn">Partial GWA: ' + [
         locked ? locked + ' subject' + (locked > 1 ? 's' : '') + ' locked (evaluate the instructor to see the grade)' : '',
         pending ? pending + ' not posted yet' : '', other ? other + ' not readable' : ''].filter(Boolean).join(', ') + '.</div>' : '') +
+      '<div class="sw">' + ['pe', 'nstp'].map((k) => '<label><input type="checkbox" data-k="' + k + '"' + (db.include[k] ? ' checked' : '') + '> ' + LABEL[k] + '</label>').join('') +
+        '<span class="s">At CTU, PE counts toward the GWA and NSTP doesn\'t.</span></div>' +
       '<table><thead><tr><th>Subject</th><th class="n">Units</th><th class="n">Grade</th><th>Count</th></tr></thead><tbody>' +
-      rows.map((r, i) => '<tr class="' + (counts(r.code) && r.state === 'graded' ? '' : 'off') + '"><td>' + esc(r.code) + (r.note ? ' <span class="s">(' + esc(r.note) + ')</span>' : '') + '</td>' +
+      rows.map((r) => '<tr class="' + (counts(r) && r.state === 'graded' ? '' : 'off') + '"><td>' + esc(r.code) + (r.note ? ' <span class="s">(' + esc(r.note) + ')</span>' : '') + '</td>' +
         '<td class="n">' + esc(r.units) + '</td><td class="n">' + esc(r.state === 'graded' ? r.grade : STATE[r.state]) + '</td>' +
-        '<td><input type="checkbox" data-c="' + i + '"' + (counts(r.code) ? ' checked' : '') + ' title="Count this subject in the GWA"></td></tr>').join('') +
+        '<td>' + (kindOf(r) ? '<input type="checkbox" data-k="' + kindOf(r) + '"' + (counts(r) ? ' checked' : '') + ' title="' + LABEL[kindOf(r)] + '">' : '<span class="s">always</span>') + '</td></tr>').join('') +
       '</tbody></table>' +
       '<details' + (ids.length > 1 ? ' open' : '') + '><summary>Cumulative GWA: <b>' + fmt(cum.gwa, 2) + '</b> (' + ids.length + ' semester' + (ids.length === 1 ? '' : 's') + ' seen)</summary>' +
         '<div class="s" style="margin:6px 0">' + (isFinite(cum.gwa) ? 'exact ' + fmt(cum.gwa, 4) + ' · ' + cum.units + ' units. ' : '') +
@@ -105,7 +110,7 @@
         '<div>' + honorsLine(cum) + '</div>' +
         '<table><tbody>' + ids.map((id) => { const r = G.compute(subjects(db.terms[id].rows), S); return '<tr><td>' + esc(db.terms[id].name) + '</td><td class="n">' + fmt(r.gwa, 2) + '</td><td class="n">' + r.units + ' u</td></tr>'; }).join('') + '</tbody></table>' +
         '<button class="b" data-a="forget">Forget saved semesters</button></details>' +
-      '<div class="foot">Unofficial. Reads only the grades shown on this page; nothing is sent anywhere. NSTP is not counted by default. ' +
+      '<div class="foot">Unofficial. Reads only the grades shown on this page; nothing is sent anywhere. ' +
         'Dean\'s list and honors use example cutoffs (Dean\'s list ' + R.dean + ', no grade below ' + R.deanMin + '; cum laude ' + R.cum + ', magna ' + R.magna + ', summa ' + R.summa + '): check the CTU student handbook. Change rules or plan target grades in gwa-calc.</div>' +
       '</div>';
   }
@@ -134,17 +139,16 @@
     const a = e.target.closest && e.target.closest('[data-a]');
     if (!a) return;
     const act = a.dataset.a;
-    if (act === 'copy') { const d = P.read(document); if (d) copy(P.pasteLines(d.rows.filter((r) => counts(r.code)))); return; }
+    if (act === 'copy') { const d = P.read(document); if (d) copy(P.pasteLines(d.rows.filter(counts))); return; }
     if (act === 'hide') db.hidden = true;
     if (act === 'show') db.hidden = false;
     if (act === 'forget') db.terms = {};
     save(); render();
   });
   root.addEventListener('change', (e) => {
-    const i = e.target.dataset && e.target.dataset.c;
-    if (i == null) return;
-    const d = P.read(document); if (!d || !d.rows[i]) return;
-    db.count[d.rows[i].code] = e.target.checked; save(); render();
+    const k = e.target.dataset && e.target.dataset.k;
+    if (!k) return;
+    db.include[k] = e.target.checked; save(); render();
   });
 
   // The grid sits in an ASP.NET UpdatePanel: after an evaluation or a semester change it is replaced
@@ -158,7 +162,7 @@
 
   window.__ctuGwaPanel = { render };
   load().then((v) => {
-    if (v && typeof v === 'object') db = Object.assign({ terms: {}, count: {}, hidden: false }, v);
+    if (v && typeof v === 'object') db = Object.assign({ terms: {}, hidden: false }, v, { include: Object.assign({}, P.INCLUDE, v.include) });
     if (window.__ctuGwaBookmarklet) db.hidden = false;
     render();
   });

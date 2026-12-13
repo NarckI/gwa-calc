@@ -35,7 +35,15 @@
     .map((r) => [r.code + (r.desc ? ' ' + r.desc : ''), Number.isInteger(r.units) ? String(r.units) : String(r.units), r.grade].join('\t'))
     .join('\n');
 
-  P.defaultCount = (code) => !/^(NSTP|CWTS|LTS|ROTC)\b/i.test(code);
+  // NSTP and PE/PATHFIT get their own Count switches. At CTU PE counts toward the GWA and NSTP doesn't,
+  // so those are the defaults (P.INCLUDE). Anything else always counts.
+  P.kind = (code, desc) => {
+    const s = P.clean(code) + ' ' + P.clean(desc);
+    if (/\b(NSTP|CWTS|LTS|ROTC)\b|NATIONAL SERVICE TRAINING/i.test(s)) return 'nstp';
+    if (/^PE\s*\d|\bPATHFIT\b|PHYSICAL EDUCATION/i.test(s)) return 'pe';
+    return '';
+  };
+  P.INCLUDE = { pe: true, nstp: false };
 
   // DOM part: browser only.
   P.read = (doc) => {
