@@ -97,6 +97,7 @@
     @media (max-width:640px){.cards{grid-template-columns:1fr}.huge{font-size:30px}}
     details{margin-top:6px}summary{cursor:pointer;font-size:13px;color:#33507a}
     .foot{font-size:11.5px;color:#6b7386;margin-top:10px}
+    .foot a{color:#c2410c;font-weight:600}
     @media (max-width:560px){.big{font-size:24px}.p{padding:12px}}
   `;
 
@@ -165,7 +166,8 @@
       '</tbody></table>' +
       priorBox(opts) +
       '<div class="foot"><b>Unofficial: not made by, endorsed by or connected to Cebu Technological University.</b> This box is added by a browser add-on, not by the portal; your official grades are the ones in the portal and your registrar records. It reads only the grades shown on this page; nothing is sent anywhere. ' +
-        'Dean\'s list and honors use example cutoffs (Dean\'s list ' + R.dean + ', no grade below ' + R.deanMin + '; cum laude ' + R.cum + ', magna ' + R.magna + ', summa ' + R.summa + '): check the CTU student handbook. Change rules or plan target grades in gwa-calc.</div>' +
+        'Dean\'s list and honors use example cutoffs (Dean\'s list ' + R.dean + ', no grade below ' + R.deanMin + '; cum laude ' + R.cum + ', magna ' + R.magna + ', summa ' + R.summa + '): check the CTU student handbook. Change rules or plan target grades in gwa-calc. ' +
+        'Free, made by a student: if it helped, <a href="https://ko-fi.com/narck" target="_blank" rel="noopener">☕ support it on Ko-fi</a>.</div>' +
       '</div>';
   }
 
