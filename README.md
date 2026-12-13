@@ -26,6 +26,10 @@ bookmarklet for phones.
 node tests/test_portal.js
 ```
 
+Store submission: `store/LISTING.md` (listing text, privacy answers, reviewer notes), `store/*.png` (screenshots with
+made-up data, promo tile, store icon), `privacy.html`. Icons: `python3 tools/make-icons.py`. Screenshots:
+`tools/store-shots.py` (Playwright, needs a saved copy of the portal grades page; it scrubs all personal data).
+
 ## Run
 
 Open `index.html`, or `python3 -m http.server 8799` in this folder.
