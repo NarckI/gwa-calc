@@ -26,6 +26,7 @@
   const counts = (r) => { const k = kindOf(r); return k ? !!db.include[k] : true; };
   const subjects = (rows) => rows.map((r) => ({ name: r.code, units: r.units, grade: r.state === 'graded' ? r.grade : '', exclude: !counts(r) }));
   const LABEL = { pe: 'Count PE', pathfit: 'Count PATHFIT', nstp: 'Count NSTP' };
+  const SHORT = { pe: 'PE', pathfit: 'PATHFIT', nstp: 'NSTP' };
   const STATE = { locked: '🔒 locked', pending: 'not posted', unknown: '?' };
 
   // ---------- panel ----------
@@ -55,6 +56,7 @@
     .prior{margin:10px 0;padding:10px;border:1px dashed #c9d0de;border-radius:10px}.pr{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
     .pr input{font:inherit;width:70px;padding:4px 6px;border:1px solid #c9d0de;border-radius:6px}
     .la{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+    .cl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;flex-basis:100%}.cl label{display:flex;gap:5px;align-items:center;cursor:pointer}
     details{margin-top:6px}summary{cursor:pointer;font-size:13px;color:#33507a}
     .foot{font-size:11.5px;color:#6b7386;margin-top:10px}
     @media (max-width:560px){.big{font-size:24px}.p{padding:12px}}
@@ -118,8 +120,9 @@
       (db.loadAll ? '<div class="warn">' + esc(db.loadAll.msg || 'Loading semesters…') + ' <button class="b" data-a="stop">Stop</button></div>'
         : notice ? '<div class="warn">' + esc(notice) + '</div>' : '') +
       (opts.length > 1 && !db.loadAll ? '<div class="la"><button class="b" data-a="loadall">' + (ids.length < opts.length ? 'Load all semesters' : 'Reload all semesters') + '</button> <span class="s">' +
-        (ids.length < opts.length ? 'For your cumulative GWA: ' + ids.length + ' of ' + opts.length + ' loaded. ' : '') + 'Opens each semester in the dropdown for you, once, then comes back here (a few seconds each).</span></div>' : '') +
-      '<details' + (ids.length > 1 || db.loadAll ? ' open' : '') + '><summary>Cumulative GWA: <b>' + fmt(cum.gwa, 2) + '</b> (' + ids.length + ' of ' + (opts.length || ids.length) + ' semester' + (ids.length === 1 ? '' : 's') + ' loaded' + (pr.length ? ' + earlier' : '') + ')</summary>' +
+        (ids.length < opts.length ? 'For your cumulative GWA: ' + ids.length + ' of ' + opts.length + ' loaded. ' : '') + 'Opens each semester in the dropdown for you, once, then comes back here (a few seconds each).</span>' +
+        '<span class="cl">Counting in all semesters: ' + ['pe', 'pathfit', 'nstp'].map((k) => '<label><input type="checkbox" data-k="' + k + '"' + (db.include[k] ? ' checked' : '') + '> ' + SHORT[k] + '</label>').join('') + '</span></div>' : '') +
+      '<details' + (ids.length > 1 || db.loadAll ? ' open' : '') + '><summary>Cumulative GWA: <b>' + fmt(cum.gwa, 2) + '</b> (' + ids.length + ' of ' + (opts.length || ids.length) + ' semester' + ((opts.length || ids.length) === 1 ? '' : 's') + ' loaded' + (pr.length ? ' + earlier' : '') + ')</summary>' +
         '<div class="s" style="margin:6px 0">' + (isFinite(cum.gwa) ? 'exact ' + fmt(cum.gwa, 4) + ' · ' + cum.units + ' units. ' : '') +
         (partialTerms ? partialTerms + ' semester(s) still partial. ' : '') + '</div>' +
 
