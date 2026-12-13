@@ -75,17 +75,22 @@
     // Move on to the next semester only once the one we asked for is on screen (after a full reload,
     // or once a partial postback has replaced the grid).
     const grid = document.getElementById('GridView1');
-    const ready = () => db.loadAll && db.loadAll.expect === currentTerm() && !(waitGrid && grid === waitGrid) && (db.loadAll.expect === '' || !!grid);
+    if (waitGrid && grid && grid !== waitGrid) waitGrid = null;   // a partial postback replaced the table
+    const ready = isReady;
     if (db.loadAll && !ready() && !watchdog) armWatchdog();
-    if (!data) { renderStart(); if (ready()) setTimeout(step, 800); return; }
+    if (!data) { renderStart(); if (ready()) scheduleStep(); return; }
     const rows = data.rows;
-    const stale = waitGrid && document.getElementById('GridView1') === waitGrid;
+    const stale = !!waitGrid;   // the dropdown was changed on this page but its table hasn't arrived yet
     if (!stale && rows.length) {
+      // Two semesters never have the same subject list: another semester with exactly these subjects is a
+      // stale copy (saved by an older version while a slow page was still loading), so drop it.
+      const sig = (rs) => rs.map((r) => r.code).join('|');
+      Object.keys(db.terms).forEach((id) => { if (id !== data.term.id && sig(db.terms[id].rows) === sig(rows)) delete db.terms[id]; });
       db.terms[data.term.id] = { name: data.term.name, rows, saved: new Date().toISOString().slice(0, 10) };
       save();
     }
     place();
-    if (ready()) setTimeout(step, 800);
+    if (ready()) scheduleStep();
     if (db.hidden) {
       root.innerHTML = '<style>' + CSS + '</style><div class="p"><div class="top"><span class="t">GWA calculator</span><span class="tag">Unofficial · not made by CTU</span><button class="b" data-a="show">Show</button></div></div>';
       return;
@@ -152,7 +157,15 @@
   // ---------- load all semesters ----------
   // Picks each semester in the portal's own dropdown, the same as the student doing it by hand, and lets
   // render() save it. State lives in storage because changing the dropdown may reload the whole page.
-  let waitGrid = null, stepping = false, watchdog = null;
+  // waitGrid: the table that was on screen when we changed the dropdown. Until it is replaced (partial
+  // postback) or the page reloads (full postback), nothing is saved and no next step is taken, so a slow
+  // portal can't make us save one semester's table under another semester's name.
+  let waitGrid = null, stepTimer = null, watchdog = null;
+  function isReady() {
+    const L = db.loadAll, grid = document.getElementById('GridView1');
+    return !!L && !waitGrid && L.expect === currentTerm() && (L.expect === '' || !!grid);
+  }
+  function scheduleStep() { if (!stepTimer) stepTimer = setTimeout(() => { stepTimer = null; step(false); }, 800); }
   function semesterOptions() {
     const sel = document.getElementById('ddlSemester');
     return sel ? [...sel.options].filter((o) => o.value).map((o) => ({ id: o.value, name: P.clean(o.text) })) : [];
@@ -174,7 +187,7 @@
   function pick(id) {
     const sel = document.getElementById('ddlSemester');
     if (!sel || ![...sel.options].some((o) => o.value === id)) return false;
-    waitGrid = document.getElementById('GridView1');
+    waitGrid = document.getElementById('GridView1') || 'none';
     sel.value = id;
     sel.dispatchEvent(new Event('change', { bubbles: true }));   // runs the portal's own onchange (its postback)
     armWatchdog();
@@ -185,14 +198,13 @@
     clearTimeout(watchdog);
     watchdog = setTimeout(() => {
       watchdog = null; const L = db.loadAll; if (!L) return;
-      L.skipped = (L.skipped || 0) + 1; L.expect = currentTerm(); waitGrid = null; save(); step();
+      L.skipped = (L.skipped || 0) + 1; save(); step(true);
     }, 20000);
   }
-  function step() {
+  function step(force) {
     const L = db.loadAll;
-    if (!L || stepping) return;
-    stepping = true; setTimeout(() => { stepping = false; }, 500);
-    clearTimeout(watchdog); watchdog = null; waitGrid = null;
+    if (!L || (!force && !isReady())) return;
+    clearTimeout(stepTimer); stepTimer = null; clearTimeout(watchdog); watchdog = null;
     if (L.queue.length) {
       const id = L.queue.shift(), name = (semesterOptions().find((o) => o.id === id) || {}).name || id;
       L.done++; L.expect = id; L.msg = 'Loading ' + L.done + ' of ' + L.total + ': ' + name + '…';
@@ -276,7 +288,8 @@
   new MutationObserver((list) => {
     const ours = (m) => [...m.addedNodes, ...m.removedNodes].every((n) => n === host);
     if (list.every(ours)) return;
-    clearTimeout(timer); timer = setTimeout(render, 150);
+    // Throttle, not debounce: a page that keeps changing must not keep pushing the redraw back.
+    if (!timer) timer = setTimeout(() => { timer = null; render(); }, 150);
   }).observe(document.body, { childList: true, subtree: true });
 
   window.__ctuGwaPanel = { render };
