@@ -25,7 +25,7 @@
   const kindOf = (r) => P.kind(r.code, r.desc);
   const counts = (r) => { const k = kindOf(r); return k ? !!db.include[k] : true; };
   const subjects = (rows) => rows.map((r) => ({ name: r.code, units: r.units, grade: r.state === 'graded' ? r.grade : '', exclude: !counts(r) }));
-  const LABEL = { pe: 'Count PE / PATHFIT', nstp: 'Count NSTP' };
+  const LABEL = { pe: 'Count PE', pathfit: 'Count PATHFIT', nstp: 'Count NSTP' };
   const STATE = { locked: '🔒 locked', pending: 'not posted', unknown: '?' };
 
   // ---------- panel ----------
@@ -97,8 +97,8 @@
       (locked || pending || other ? '<div class="warn">Partial GWA: ' + [
         locked ? locked + ' subject' + (locked > 1 ? 's' : '') + ' locked (evaluate the instructor to see the grade)' : '',
         pending ? pending + ' not posted yet' : '', other ? other + ' not readable' : ''].filter(Boolean).join(', ') + '.</div>' : '') +
-      '<div class="sw">' + ['pe', 'nstp'].map((k) => '<label><input type="checkbox" data-k="' + k + '"' + (db.include[k] ? ' checked' : '') + '> ' + LABEL[k] + '</label>').join('') +
-        '<span class="s">At CTU, PE counts toward the GWA and NSTP doesn\'t.</span></div>' +
+      '<div class="sw">' + ['pe', 'pathfit', 'nstp'].filter((k) => rows.concat(allRows).some((r) => kindOf(r) === k)).map((k) => '<label><input type="checkbox" data-k="' + k + '"' + (db.include[k] ? ' checked' : '') + '> ' + LABEL[k] + '</label>').join('') +
+        '<span class="s">Not sure if your program counts PE or PATHFIT? Check the student handbook.</span></div>' +
       '<table><thead><tr><th>Subject</th><th class="n">Units</th><th class="n">Grade</th><th>Count</th></tr></thead><tbody>' +
       rows.map((r) => '<tr class="' + (counts(r) && r.state === 'graded' ? '' : 'off') + '"><td>' + esc(r.code) + (r.note ? ' <span class="s">(' + esc(r.note) + ')</span>' : '') + '</td>' +
         '<td class="n">' + esc(r.units) + '</td><td class="n">' + esc(r.state === 'graded' ? r.grade : STATE[r.state]) + '</td>' +
