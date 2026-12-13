@@ -67,6 +67,19 @@
     .b.pri{background:#1f5fbf;border-color:#1f5fbf;color:#fff;font-weight:700;font-size:14px;padding:8px 16px}.b.pri:hover{background:#174f9f}
     .card .cl{margin-top:10px}
     .ghost{color:#9fb3d1}
+    .sems{margin:10px 0 12px}.sh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}.k2{font-weight:800;font-size:15px}
+    .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+    @media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile{padding:8px 10px}.tile.cur{padding:7px 9px}.tg{font-size:22px}.tn{font-size:11.5px}.chip{font-size:10.5px;padding:1px 6px}}
+    .tn,.chip{white-space:nowrap}.tn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+    .tile{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font:inherit;text-align:left;cursor:pointer;background:#fff;color:#1d2433;
+      border:1px solid #dfe4ee;border-radius:12px;padding:10px 12px;transition:border-color .1s,box-shadow .1s}
+    .tile:hover{border-color:#1f5fbf;box-shadow:0 2px 8px rgba(31,95,191,.15)}
+    .tile.cur{border:2px solid #1f5fbf;background:#f3f8ff;padding:9px 11px}.tile.off .tg{color:#9aa4b8}
+    .tn{font-size:12.5px;font-weight:600;color:#4a5468}.here{font-size:10.5px;font-weight:800;color:#1f5fbf;text-transform:uppercase;letter-spacing:.3px}
+    .tg{font-size:26px;font-weight:800;letter-spacing:-.4px;line-height:1.15}.tu{font-size:12px;color:#6b7386}
+    .chip{font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 8px;margin-top:4px}
+    .okc{background:#e3f5e9;color:#17803d}.warnc{background:#fff3dc;color:#8a4b00}.gray{background:#eef0f4;color:#5b6478}
+    .more{margin-top:6px}
     ul.miss{margin:6px 0 2px;padding-left:4px;list-style:none;font-size:13px}ul.miss li{margin:3px 0}
     ul.miss.top>li.term{margin:6px 0}ul.miss.top>li.term>ul.miss{padding-left:12px;margin-top:2px}
     .missbox{background:#fff;border:1px solid #f1d58a;border-left:4px solid #e0a100;border-radius:10px;padding:8px 12px;margin:8px 0}
@@ -133,7 +146,6 @@
     const pr = priorOk() ? [{ name: 'Earlier semesters', units: Number(db.prior.units), grade: String(db.prior.gwa) }] : [];
     const cum = G.compute(subjects(allRows).concat(pr), S);
     const opts = semesterOptions();
-    const partialTerms = ids.filter((id) => { const t = db.terms[id].rows; return t.some((r) => r.state === 'graded') && t.some((r) => r.state !== 'graded'); }).length;
 
     root.innerHTML = '<style>' + CSS + '</style><div class="p">' +
       '<div class="top"><span class="t">GWA · ' + esc(term.name) + '</span><span class="tag" title="This box is added by a student-made browser add-on. It is not part of the CTU grade portal.">Unofficial · not made by CTU</span>' +
@@ -142,6 +154,7 @@
         '<div class="s">' + (isFinite(res.gwa) ? 'exact ' + fmt(res.gwa, 4) + ' · ' : '') + res.units + ' units counted</div>' +
         (isFinite(res.gwa) ? '<div class="line">Dean\'s list (example rules): ' + (dl.ok ? '<span class="ok">Qualifies' + (locked || pending ? ' so far' : '') + '</span>' : '<span class="no">No: ' + esc(dl.why.join(', ')) + '</span>') + '</div>' : '') +
       '</div>' + cumCard(cum, ids, opts, pr) + '</div>' +
+      semTiles(ids, opts, term.id) +
       (locked || pending || other ? '<div class="warn"><b>Not counted yet (' + (locked + pending + other) + '):</b> this semester\'s GWA is partial.' + missList(rows) + '</div>' : '') +
       '<div class="sw">' + ['pe', 'pathfit', 'nstp'].filter((k) => rows.concat(allRows).some((r) => kindOf(r) === k)).map((k) => '<label><input type="checkbox" data-k="' + k + '"' + (db.include[k] ? ' checked' : '') + '> ' + LABEL[k] + '</label>').join('') +
         '<span class="s">Not sure if your program counts PE or PATHFIT? Check the student handbook.</span></div>' +
@@ -150,18 +163,7 @@
         '<td class="n">' + esc(r.units) + '</td><td class="n">' + esc(r.state === 'graded' ? r.grade : STATE[r.state]) + '</td>' +
         '<td>' + (kindOf(r) ? '<input type="checkbox" data-k="' + kindOf(r) + '"' + (counts(r) ? ' checked' : '') + ' title="' + LABEL[kindOf(r)] + '">' : '<span class="s">always</span>') + '</td></tr>').join('') +
       '</tbody></table>' +
-      '<details><summary>GWA per semester, and earlier semesters</summary>' +
-        '<div class="s" style="margin:6px 0">' + (isFinite(cum.gwa) ? 'exact ' + fmt(cum.gwa, 4) + ' · ' + cum.units + ' units. ' : '') +
-        (partialTerms ? partialTerms + ' semester(s) still partial. ' : '') + '</div>' +
-
-        '<table><tbody>' + ids.map((id) => { const r = G.compute(subjects(db.terms[id].rows), S); return '<tr' + (isFinite(r.gwa) ? '' : ' class="off"') + '><td>' + esc(db.terms[id].name) + '</td><td class="n">' + (isFinite(r.gwa) ? fmt(r.gwa, 2) : 'no grades yet') + '</td><td class="n">' + r.units + ' u</td></tr>'; }).join('') + '</tbody></table>' +
-        '<div class="prior"><div class="k">Earlier semesters not in the dropdown (optional)</div>' +
-          '<div class="pr"><label>GWA <input id="pg" inputmode="decimal" placeholder="1.50" value="' + esc(db.prior.gwa) + '"></label>' +
-          '<label>Units <input id="pu" inputmode="decimal" placeholder="45" value="' + esc(db.prior.units) + '"></label>' +
-          '<button class="b" data-a="prior">Save</button>' + (db.prior.gwa !== '' || db.prior.units !== '' ? '<button class="b" data-a="clearprior">Clear</button>' : '') + '</div>' +
-          '<div class="s">For semesters the portal doesn\'t list (e.g. before ' + esc(opts.length ? opts[0].name : 'the portal') + ' or from another school, if your program counts them). Use the GWA and total units from your records. Don\'t add semesters that are already loaded above.' +
-          (priorErr ? ' <b>' + esc(priorErr) + '</b>' : '') + '</div></div>' +
-        '<button class="b" data-a="forget">Forget saved semesters</button></details>' +
+      priorBox(opts) +
       '<div class="foot"><b>Unofficial: not made by, endorsed by or connected to Cebu Technological University.</b> This box is added by a browser add-on, not by the portal; your official grades are the ones in the portal and your registrar records. It reads only the grades shown on this page; nothing is sent anywhere. ' +
         'Dean\'s list and honors use example cutoffs (Dean\'s list ' + R.dean + ', no grade below ' + R.deanMin + '; cum laude ' + R.cum + ', magna ' + R.magna + ', summa ' + R.summa + '): check the CTU student handbook. Change rules or plan target grades in gwa-calc.</div>' +
       '</div>';
@@ -258,6 +260,41 @@
     return n ? '<div class="missbox"><div class="k">Not counted yet · ' + n + ' subject' + (n > 1 ? 's' : '') + ' without a grade</div><ul class="miss top">' + parts.join('') + '</ul></div>' : '';
   }
 
+  const termKey = (id) => id.slice(1) + id[0];   // "12024" -> "20241": year, then semester
+  const shortName = (name) => name.replace(/(\d)(st|nd|rd|th) Semester SY (\d{4})-\d\d(\d\d)/i, '$1$2 Sem · $3-$4').replace(/Summer SY (\d{4})-\d\d(\d\d)/i, 'Summer · $1-$2');
+
+  // GWA per semester: one tile per semester in the dropdown (and any saved one no longer listed).
+  function semTiles(ids, opts, current) {
+    const all = [...new Set(opts.map((o) => o.id).concat(ids))].sort((a, b) => termKey(a).localeCompare(termKey(b)));
+    if (!all.length) return '';
+    const tiles = all.map((id) => {
+      const t = db.terms[id], name = t ? t.name : (opts.find((o) => o.id === id) || {}).name || id;
+      let big, sub, chip, cls = '';
+      if (!t) { big = '<span class="ghost">–</span>'; sub = 'not loaded'; chip = '<span class="chip gray">Not loaded</span>'; cls = ' off'; }
+      else {
+        const r = G.compute(subjects(t.rows), S), graded = t.rows.filter((x) => x.state === 'graded').length, left = t.rows.length - graded;
+        big = isFinite(r.gwa) ? fmt(r.gwa, 2) : '<span class="ghost">–</span>';
+        sub = r.units + ' units';
+        chip = !graded ? '<span class="chip gray">⏳ No grades yet</span>' : left ? '<span class="chip warnc" title="Partial: some subjects have no grade yet">⚠ ' + left + ' missing</span>' : '<span class="chip okc">✓ Complete</span>';
+        if (!graded) cls = ' off';
+      }
+      return '<button class="tile' + cls + (id === current ? ' cur' : '') + '" data-a="go" data-id="' + esc(id) + '" title="Open ' + esc(name) + '">' +
+        (id === current ? '<span class="here">● Viewing now</span>' : '') + '<span class="tn">' + esc(shortName(name)) + '</span><span class="tg">' + big + '</span><span class="tu">' + sub + '</span>' + chip + '</button>';
+    }).join('');
+    return '<div class="sems"><div class="sh"><span class="k2">GWA per semester</span><span class="s">Click a semester to open it</span></div><div class="tiles">' + tiles + '</div></div>';
+  }
+
+  function priorBox(opts) {
+    return '<details class="more"><summary>Add earlier semesters · forget saved data</summary>' +
+        '<div class="prior"><div class="k">Earlier semesters not in the dropdown (optional)</div>' +
+          '<div class="pr"><label>GWA <input id="pg" inputmode="decimal" placeholder="1.50" value="' + esc(db.prior.gwa) + '"></label>' +
+          '<label>Units <input id="pu" inputmode="decimal" placeholder="45" value="' + esc(db.prior.units) + '"></label>' +
+          '<button class="b" data-a="prior">Save</button>' + (db.prior.gwa !== '' || db.prior.units !== '' ? '<button class="b" data-a="clearprior">Clear</button>' : '') + '</div>' +
+          '<div class="s">For semesters the portal doesn\'t list (e.g. before ' + esc(opts.length ? opts[0].name : 'the portal') + ' or from another school, if your program counts them). Use the GWA and total units from your records. Don\'t add semesters that are already loaded above.' +
+          (priorErr ? ' <b>' + esc(priorErr) + '</b>' : '') + '</div></div>' +
+        '<button class="b" data-a="forget">Forget saved semesters</button></details>';
+  }
+
   // The cumulative GWA card: big number, how many semesters it covers, and the Load all button.
   function cumCard(cum, ids, opts, pr) {
     const missing = opts.length - ids.length, L = db.loadAll;
@@ -292,6 +329,7 @@
     root.innerHTML = '<style>' + CSS + '</style><div class="p">' +
       '<div class="top"><span class="t">GWA calculator</span><span class="tag" title="This box is added by a student-made browser add-on. It is not part of the CTU grade portal.">Unofficial · not made by CTU</span></div>' +
       '<div class="cards one">' + cumCard(cum, ids, opts, pr) + '</div>' +
+      semTiles(ids, opts, '') + priorBox(opts) +
       '<div class="s">Or pick a semester above to see its grades and semester GWA.</div>' +
       '<div class="foot"><b>Unofficial: not made by, endorsed by or connected to Cebu Technological University.</b> Reads only the grades shown on the portal; nothing is sent anywhere.</div></div>';
   }
@@ -325,6 +363,12 @@
     if (act === 'show') db.hidden = false;
     if (act === 'forget') { db.terms = {}; notice = ''; }
     if (act === 'loadall') return startLoadAll();
+    if (act === 'go') {
+      const sel = document.getElementById('ddlSemester'), id = a.dataset.id;
+      if (db.loadAll || !sel || sel.value === id || ![...sel.options].some((o) => o.value === id)) return;
+      sel.value = id; sel.dispatchEvent(new Event('change', { bubbles: true }));   // same as picking it in the dropdown
+      return;
+    }
     if (act === 'stop') return finishLoadAll('Stopped. Semesters loaded so far are kept.');
     if (act === 'prior' || act === 'clearprior') {
       const g = act === 'prior' ? root.getElementById('pg').value.trim() : '', u = act === 'prior' ? root.getElementById('pu').value.trim() : '';
