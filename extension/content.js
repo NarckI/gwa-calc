@@ -67,6 +67,10 @@
     .b.pri{background:#1f5fbf;border-color:#1f5fbf;color:#fff;font-weight:700;font-size:14px;padding:8px 16px}.b.pri:hover{background:#174f9f}
     .card .cl{margin-top:10px}
     .ghost{color:#9fb3d1}
+    ul.miss{margin:6px 0 2px;padding-left:4px;list-style:none;font-size:13px}ul.miss li{margin:3px 0}
+    ul.miss.top>li.term{margin:6px 0}ul.miss.top>li.term>ul.miss{padding-left:12px;margin-top:2px}
+    .missbox{background:#fff;border:1px solid #f1d58a;border-left:4px solid #e0a100;border-radius:10px;padding:8px 12px;margin:8px 0}
+    .missbox .k{color:#8a4b00;font-weight:700}
     .cta{display:flex;align-items:center;gap:16px;width:100%;min-height:84px;margin:10px 0 4px;padding:18px 24px;border:0;border-radius:16px;cursor:pointer;text-align:left;
       font:inherit;color:#fff;background:linear-gradient(135deg,#1f5fbf 0%,#1a8a86 100%);box-shadow:0 4px 14px rgba(31,95,191,.35);
       transition:transform .12s ease,box-shadow .12s ease;animation:glow 2.4s ease-in-out infinite}
@@ -138,9 +142,7 @@
         '<div class="s">' + (isFinite(res.gwa) ? 'exact ' + fmt(res.gwa, 4) + ' · ' : '') + res.units + ' units counted</div>' +
         (isFinite(res.gwa) ? '<div class="line">Dean\'s list (example rules): ' + (dl.ok ? '<span class="ok">Qualifies' + (locked || pending ? ' so far' : '') + '</span>' : '<span class="no">No: ' + esc(dl.why.join(', ')) + '</span>') + '</div>' : '') +
       '</div>' + cumCard(cum, ids, opts, pr) + '</div>' +
-      (locked || pending || other ? '<div class="warn">Partial GWA: ' + [
-        locked ? locked + ' subject' + (locked > 1 ? 's' : '') + ' locked (evaluate the instructor to see the grade)' : '',
-        pending ? pending + ' not posted yet' : '', other ? other + ' not readable' : ''].filter(Boolean).join(', ') + '.</div>' : '') +
+      (locked || pending || other ? '<div class="warn"><b>Not counted yet (' + (locked + pending + other) + '):</b> this semester\'s GWA is partial.' + missList(rows) + '</div>' : '') +
       '<div class="sw">' + ['pe', 'pathfit', 'nstp'].filter((k) => rows.concat(allRows).some((r) => kindOf(r) === k)).map((k) => '<label><input type="checkbox" data-k="' + k + '"' + (db.include[k] ? ' checked' : '') + '> ' + LABEL[k] + '</label>').join('') +
         '<span class="s">Not sure if your program counts PE or PATHFIT? Check the student handbook.</span></div>' +
       '<table><thead><tr><th>Subject</th><th class="n">Units</th><th class="n">Grade</th><th>Count</th></tr></thead><tbody>' +
@@ -234,6 +236,28 @@
     } else finishLoadAll(L.skipped ? 'Done, but ' + L.skipped + ' semester(s) didn\'t load. Pick them in the dropdown by hand.' : 'All semesters loaded.');
   }
 
+  // Subjects with no grade yet, and why: locked until the instructor is evaluated, or not posted yet.
+  function missList(rows) {
+    const items = rows.filter((r) => r.state !== 'graded').map((r) =>
+      r.state === 'locked' ? '<li>🔒 <b>' + esc(r.code) + '</b> · evaluate ' + (r.instructor ? '<b>' + esc(r.instructor) + '</b>' : 'your instructor') + ' to see this grade</li>'
+        : r.state === 'pending' ? '<li>⏳ <b>' + esc(r.code) + '</b> · ' + (r.evaluated === false ? 'not posted yet, and ' + (r.instructor ? esc(r.instructor) : 'the instructor') + ' is not evaluated yet' : 'grade not posted yet') + '</li>'
+          : '<li>❔ <b>' + esc(r.code) + '</b> · ' + esc(r.note || 'grade could not be read') + '</li>');
+    return items.length ? '<ul class="miss">' + items.join('') + '</ul>' : '';
+  }
+  // The same across every loaded semester, for the cumulative card.
+  function missAll(ids) {
+    let n = 0;
+    const parts = ids.map((id) => {
+      const t = db.terms[id], left = t.rows.filter((r) => r.state !== 'graded');
+      if (!left.length) return '';
+      n += left.length;
+      if (!t.rows.some((r) => r.state === 'graded') && left.every((r) => r.state === 'pending'))
+        return '<li class="term"><b>' + esc(t.name) + '</b>: no grades posted yet (' + left.length + ' subject' + (left.length > 1 ? 's' : '') + ')</li>';
+      return '<li class="term"><b>' + esc(t.name) + '</b>' + missList(t.rows) + '</li>';
+    }).filter(Boolean);
+    return n ? '<div class="missbox"><div class="k">Not counted yet · ' + n + ' subject' + (n > 1 ? 's' : '') + ' without a grade</div><ul class="miss top">' + parts.join('') + '</ul></div>' : '';
+  }
+
   // The cumulative GWA card: big number, how many semesters it covers, and the Load all button.
   function cumCard(cum, ids, opts, pr) {
     const missing = opts.length - ids.length, L = db.loadAll;
@@ -242,6 +266,7 @@
       '<div class="s">' + (isFinite(cum.gwa) ? 'exact ' + fmt(cum.gwa, 4) + ' · ' + cum.units + ' units · ' : '') +
         ids.length + ' of ' + opts.length + ' semesters loaded' + (pr.length ? ' + earlier' : '') + '</div>' +
       (isFinite(cum.gwa) ? '<div class="line">' + honorsLine(cum) + '</div>' : '') +
+      missAll(ids.filter((id) => db.terms[id])) +
       (L ? '<div class="prog">' + esc(L.msg || 'Loading semesters…') + ' <button class="b" data-a="stop">Stop</button></div>'
         : (notice ? '<div class="prog">' + esc(notice) + '</div>' : '') +
           (missing > 0 ? (ids.length ? '<div class="need">Not complete: ' + missing + ' semester' + (missing > 1 ? 's' : '') + ' not loaded yet.</div>' : '') +
@@ -261,7 +286,7 @@
     if (card) { if (host.nextElementSibling !== card) card.parentNode.insertBefore(host, card); }
     else if (host.previousElementSibling !== sel) sel.insertAdjacentElement('afterend', host);
     const opts = semesterOptions();
-    const ids = Object.keys(db.terms);
+    const ids = Object.keys(db.terms).sort((a, b) => (a.slice(1) + a[0]).localeCompare(b.slice(1) + b[0]));
     const pr = priorOk() ? [{ name: 'Earlier semesters', units: Number(db.prior.units), grade: String(db.prior.gwa) }] : [];
     const cum = G.compute(subjects([].concat(...ids.map((id) => db.terms[id].rows))).concat(pr), S);
     root.innerHTML = '<style>' + CSS + '</style><div class="p">' +

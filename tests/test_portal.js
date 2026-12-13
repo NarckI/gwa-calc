@@ -15,6 +15,8 @@ r = P.classify(row({ text: '' }, { text: '', icon: true }));
 eq('locked via completion icon', r.state, 'locked');
 r = P.classify(row({ text: '' }));
 eq('blank = not posted', [r.state, r.grade], ['pending', '']);
+r = P.classify(row({ text: '', icon: true }, null, { instructor: '  SANTOS, MARIA L. ', evaluated: false }));
+eq('instructor kept for locked', [r.state, r.instructor, r.evaluated], ['locked', 'SANTOS, MARIA L.', false]);
 r = P.classify(row({ text: 'INC' }, { text: '2.0' }));
 eq('completion replaces INC', [r.state, r.grade, r.note], ['graded', '2.0', 'completion grade (final was INC)']);
 r = P.classify(row({ text: 'inc' }));

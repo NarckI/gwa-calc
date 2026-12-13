@@ -14,7 +14,7 @@
   P.classify = (row) => {
     const code = P.clean(row.subject), desc = P.clean(row.desc);
     const u = Number(P.clean(row.units).replace(',', '.'));
-    const out = { code, desc, units: isFinite(u) && u > 0 ? u : '', grade: '', state: 'pending', note: '', evaluated: row.evaluated };
+    const out = { code, desc, units: isFinite(u) && u > 0 ? u : '', grade: '', state: 'pending', note: '', evaluated: row.evaluated, instructor: P.clean(row.instructor) };
     const fin = row.final || {}, comp = row.completion || {};
     if (fin.icon || comp.icon) { out.state = 'locked'; return out; }
     const f = P.clean(fin.text).toUpperCase(), c = P.clean(comp.text).toUpperCase();
@@ -56,14 +56,14 @@
     const head = [...table.querySelectorAll('tr')].find((tr) => tr.querySelector('th'));
     const names = head ? [...head.querySelectorAll('th')].map((th) => P.clean(vis(th)).toLowerCase()) : [];
     const col = (name, dflt) => { const i = names.findIndex((n) => n.startsWith(name)); return i >= 0 ? i : dflt; };
-    const C = { subject: col('subject', 2), desc: col('description', 3), units: col('unit', 4), final: col('final', 5), completion: col('completion', 6), ofa: col('ofa', 7) };
+    const C = { instructor: col('instructor', 0), subject: col('subject', 2), desc: col('description', 3), units: col('unit', 4), final: col('final', 5), completion: col('completion', 6), ofa: col('ofa', 7) };
     const rows = [];
     table.querySelectorAll('tr').forEach((tr) => {
       const td = tr.querySelectorAll('td');
       if (td.length < 6) return;
       const box = td[C.ofa] && td[C.ofa].querySelector('input[type="checkbox"]');
       rows.push(P.classify({
-        subject: vis(td[C.subject]), desc: vis(td[C.desc]), units: vis(td[C.units]),
+        instructor: vis(td[C.instructor]), subject: vis(td[C.subject]), desc: vis(td[C.desc]), units: vis(td[C.units]),
         final: { text: vis(td[C.final]), icon: iconIn(td[C.final]) },
         completion: { text: vis(td[C.completion]), icon: iconIn(td[C.completion]) },
         evaluated: box ? box.checked : null,
