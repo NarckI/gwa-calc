@@ -24,7 +24,12 @@ eq('odd text', r.state, 'unknown');
 r = P.classify(row({ text: '1.5' }, null, { units: '' }));
 eq('no units', r.units, '');
 
-eq('NSTP not counted', [P.defaultCount('NSTP 1'), P.defaultCount('CWTS 2'), P.defaultCount('PE 1')], [false, false, true]);
+// subject names as they appear on CTU grade records
+const K = [['NSTP 1', 'NATIONAL SERVICE TRAINING PROGRAM 1'], ['NSTP 2', ''], ['PE 1', 'PHYSICAL EDUCATION 1'], ['PATHFIT 2', 'Exercise-Based Fitness Activities'],
+  ['PATHFIT 4', ''], ['', 'PATHFIT 3 Dance, Sports and Group Activities'], ['CC 112L', 'COMPUTER PROGRAMMING 1 (LAB)'], ['PC 121', 'Fundamentals of Information Systems'],
+  ['GEE-ES', 'Environmental Science'], ['AP 1', 'Computer Architecture and Organization'], ['GEC-PC', 'Purposive Communication']].map(([c, d]) => P.kind(c, d));
+eq('kinds', K, ['nstp', 'nstp', 'pe', 'pe', 'pe', 'pe', '', '', '', '', '']);
+eq('CTU defaults', P.INCLUDE, { pe: true, nstp: false });
 
 // paste lines round-trip through gwa-calc's parser
 const rows = [P.classify(row({ text: '1.6' })), P.classify(Object.assign(row({ text: '1.1' }), { subject: 'PE 1', desc: 'PHYSICAL EDUCATION 1', units: '2.00' })),
