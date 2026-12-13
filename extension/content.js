@@ -36,7 +36,8 @@
     :host{all:initial}
     .p{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d2433;background:#fff;border:1px solid #d6dbe6;border-radius:14px;padding:14px 16px;margin:0 0 16px;box-shadow:0 2px 8px rgba(20,30,60,.06)}
     .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-    .t{font-weight:700;font-size:15px;margin-right:auto}
+    .t{font-weight:700;font-size:15px}
+    .tag{font-size:11.5px;font-weight:600;color:#8a4b00;background:#fff3dc;border:1px solid #f1d58a;border-radius:999px;padding:2px 9px;margin-right:auto}
     .b{font:inherit;font-size:13px;border:1px solid #c9d0de;background:#f6f8fc;color:#1d2433;border-radius:8px;padding:5px 10px;cursor:pointer}
     .b:hover{background:#eaeef6}
     .row{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 4px}
@@ -74,7 +75,7 @@
     }
     place();
     if (db.hidden) {
-      root.innerHTML = '<style>' + CSS + '</style><div class="p"><div class="top"><span class="t">GWA calculator</span><button class="b" data-a="show">Show</button></div></div>';
+      root.innerHTML = '<style>' + CSS + '</style><div class="p"><div class="top"><span class="t">GWA calculator</span><span class="tag">Unofficial · not made by CTU</span><button class="b" data-a="show">Show</button></div></div>';
       return;
     }
     const res = G.compute(subjects(rows), S);
@@ -88,7 +89,7 @@
     const partialTerms = ids.filter((id) => db.terms[id].rows.some((r) => r.state !== 'graded')).length;
 
     root.innerHTML = '<style>' + CSS + '</style><div class="p">' +
-      '<div class="top"><span class="t">GWA · ' + esc(data.term.name) + '</span>' +
+      '<div class="top"><span class="t">GWA · ' + esc(data.term.name) + '</span><span class="tag" title="This box is added by a student-made browser add-on. It is not part of the CTU grade portal.">Unofficial · not made by CTU</span>' +
       '<button class="b" data-a="copy">Copy for gwa-calc</button><button class="b" data-a="hide">Hide</button></div>' +
       '<div class="row"><div><div class="k">Semester GWA</div><div class="big">' + fmt(res.gwa, 2) + '</div>' +
         '<div class="s">' + (isFinite(res.gwa) ? 'exact ' + fmt(res.gwa, 4) + ' · ' : '') + res.units + ' units counted</div></div>' +
@@ -110,7 +111,7 @@
         '<div>' + honorsLine(cum) + '</div>' +
         '<table><tbody>' + ids.map((id) => { const r = G.compute(subjects(db.terms[id].rows), S); return '<tr><td>' + esc(db.terms[id].name) + '</td><td class="n">' + fmt(r.gwa, 2) + '</td><td class="n">' + r.units + ' u</td></tr>'; }).join('') + '</tbody></table>' +
         '<button class="b" data-a="forget">Forget saved semesters</button></details>' +
-      '<div class="foot">Unofficial. Reads only the grades shown on this page; nothing is sent anywhere. ' +
+      '<div class="foot"><b>Unofficial: not made by, endorsed by or connected to Cebu Technological University.</b> This box is added by a browser add-on, not by the portal; your official grades are the ones in the portal and your registrar records. It reads only the grades shown on this page; nothing is sent anywhere. ' +
         'Dean\'s list and honors use example cutoffs (Dean\'s list ' + R.dean + ', no grade below ' + R.deanMin + '; cum laude ' + R.cum + ', magna ' + R.magna + ', summa ' + R.summa + '): check the CTU student handbook. Change rules or plan target grades in gwa-calc.</div>' +
       '</div>';
   }
