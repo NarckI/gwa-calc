@@ -74,8 +74,10 @@
     const data = P.read(document);
     // Move on to the next semester only once the one we asked for is on screen (after a full reload,
     // or once a partial postback has replaced the grid).
-    const ready = () => db.loadAll && db.loadAll.expect === currentTerm() && !(waitGrid && document.getElementById('GridView1') === waitGrid);
-    if (!data) { host.remove(); if (ready()) setTimeout(step, 800); return; }
+    const grid = document.getElementById('GridView1');
+    const ready = () => db.loadAll && db.loadAll.expect === currentTerm() && !(waitGrid && grid === waitGrid) && (db.loadAll.expect === '' || !!grid);
+    if (db.loadAll && !ready() && !watchdog) armWatchdog();
+    if (!data) { renderStart(); if (ready()) setTimeout(step, 800); return; }
     const rows = data.rows;
     const stale = waitGrid && document.getElementById('GridView1') === waitGrid;
     if (!stale && rows.length) {
@@ -162,11 +164,12 @@
   function startLoadAll() {
     const opts = semesterOptions(), cur = currentTerm();
     if (!opts.length) return;
-    db.loadAll = { queue: opts.map((o) => o.id).filter((id) => id !== cur), back: cur, expect: cur, total: opts.length - 1, done: 0, msg: 'Starting…' };
+    const queue = opts.map((o) => o.id).filter((id) => id !== cur);
+    db.loadAll = { queue, back: cur, expect: cur, total: queue.length, done: 0, msg: 'Starting…' };
     notice = ''; save(); render();
   }
   function finishLoadAll(msg) {
-    db.loadAll = null; waitGrid = null; clearTimeout(watchdog); notice = msg || ''; save(); render();
+    db.loadAll = null; waitGrid = null; clearTimeout(watchdog); watchdog = null; notice = msg || ''; save(); render();
   }
   function pick(id) {
     const sel = document.getElementById('ddlSemester');
@@ -174,15 +177,22 @@
     waitGrid = document.getElementById('GridView1');
     sel.value = id;
     sel.dispatchEvent(new Event('change', { bubbles: true }));   // runs the portal's own onchange (its postback)
-    clearTimeout(watchdog);
-    watchdog = setTimeout(() => finishLoadAll('Stopped: a semester took too long to load. Pick it in the dropdown by hand.'), 20000);
+    armWatchdog();
     return true;
+  }
+  // If a semester doesn't show a grades table within 20 s, skip it and go on.
+  function armWatchdog() {
+    clearTimeout(watchdog);
+    watchdog = setTimeout(() => {
+      watchdog = null; const L = db.loadAll; if (!L) return;
+      L.skipped = (L.skipped || 0) + 1; L.expect = currentTerm(); waitGrid = null; save(); step();
+    }, 20000);
   }
   function step() {
     const L = db.loadAll;
     if (!L || stepping) return;
     stepping = true; setTimeout(() => { stepping = false; }, 500);
-    clearTimeout(watchdog); waitGrid = null;
+    clearTimeout(watchdog); watchdog = null; waitGrid = null;
     if (L.queue.length) {
       const id = L.queue.shift(), name = (semesterOptions().find((o) => o.id === id) || {}).name || id;
       L.done++; L.expect = id; L.msg = 'Loading ' + L.done + ' of ' + L.total + ': ' + name + '…';
@@ -191,7 +201,30 @@
     } else if (L.back && currentTerm() !== L.back) {
       L.msg = 'Done. Going back to where you were…'; const back = L.back; L.back = ''; L.expect = back; save(); render();
       if (!pick(back)) finishLoadAll('All semesters loaded.');
-    } else finishLoadAll('All semesters loaded.');
+    } else finishLoadAll(L.skipped ? 'Done, but ' + L.skipped + ' semester(s) didn\'t load. Pick them in the dropdown by hand.' : 'All semesters loaded.');
+  }
+
+  // No semester picked yet (no grades table): a small box under the semester picker with the
+  // cumulative GWA so far, the counting ticks and Load all semesters.
+  function renderStart() {
+    const sel = document.getElementById('ddlSemester');
+    const card = sel && (document.querySelector('.content-card') || null);
+    if (!sel) { host.remove(); return; }
+    if (card) { if (host.nextElementSibling !== card) card.parentNode.insertBefore(host, card); }
+    else if (host.previousElementSibling !== sel) sel.insertAdjacentElement('afterend', host);
+    const opts = semesterOptions();
+    const ids = Object.keys(db.terms);
+    const pr = priorOk() ? [{ name: 'Earlier semesters', units: Number(db.prior.units), grade: String(db.prior.gwa) }] : [];
+    const cum = G.compute(subjects([].concat(...ids.map((id) => db.terms[id].rows))).concat(pr), S);
+    root.innerHTML = '<style>' + CSS + '</style><div class="p">' +
+      '<div class="top"><span class="t">GWA calculator</span><span class="tag" title="This box is added by a student-made browser add-on. It is not part of the CTU grade portal.">Unofficial · not made by CTU</span></div>' +
+      (db.loadAll ? '<div class="warn">' + esc(db.loadAll.msg || 'Loading semesters…') + ' <button class="b" data-a="stop">Stop</button></div>' : notice ? '<div class="warn">' + esc(notice) + '</div>' : '') +
+      '<div class="row"><div><div class="k">Cumulative GWA</div><div class="big">' + fmt(cum.gwa, 2) + '</div>' +
+        '<div class="s">' + (isFinite(cum.gwa) ? 'exact ' + fmt(cum.gwa, 4) + ' · ' + cum.units + ' units · ' : '') + ids.length + ' of ' + opts.length + ' semesters loaded' + (pr.length ? ' + earlier' : '') + '</div></div>' +
+        (isFinite(cum.gwa) ? '<div><div class="k">Latin honors (example rules)</div><div>' + honorsLine(cum) + '</div></div>' : '') + '</div>' +
+      (opts.length && !db.loadAll ? '<div class="la"><button class="b" data-a="loadall">' + (ids.length < opts.length ? 'Load all semesters' : 'Reload all semesters') + '</button> <span class="s">Opens each semester in the dropdown for you, once, then comes back here (a few seconds each). Or pick a semester above to see its grades.</span>' +
+        '<span class="cl">Counting in all semesters: ' + ['pe', 'pathfit', 'nstp'].map((k) => '<label><input type="checkbox" data-k="' + k + '"' + (db.include[k] ? ' checked' : '') + '> ' + SHORT[k] + '</label>').join('') + '</span></div>' : '') +
+      '<div class="foot"><b>Unofficial: not made by, endorsed by or connected to Cebu Technological University.</b> Reads only the grades shown on the portal; nothing is sent anywhere.</div></div>';
   }
 
   function place() {
