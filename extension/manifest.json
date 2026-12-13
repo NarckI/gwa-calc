@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "GWA Calculator for the CTU Grade Portal",
-  "short_name": "CTU GWA",
+  "name": "Unofficial GWA Calculator for CTU Students",
+  "short_name": "GWA (unofficial)",
   "version": "0.1.0",
-  "description": "Unofficial. Shows your semester and cumulative GWA, Dean's list and Latin honors check on the CTU grade portal. Reads only the grades on the page; nothing is sent anywhere.",
+  "description": "Unofficial, not made by or affiliated with Cebu Technological University. Shows your semester and cumulative GWA, Dean's list and Latin honors check on the CTU grade portal. Reads only the grades on the page; nothing is sent anywhere.",
   "permissions": ["storage"],
   "content_scripts": [
     {
