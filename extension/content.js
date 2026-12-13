@@ -10,7 +10,7 @@
   const ext = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
 
   // ---------- storage: { terms: { id: { name, rows, saved } }, count: { code: bool }, hidden } ----------
-  let db = { terms: {}, include: Object.assign({}, P.INCLUDE), hidden: false };
+  let db = { terms: {}, include: Object.assign({}, P.INCLUDE), hidden: false, loadAll: null, prior: { gwa: '', units: '' } };
   const load = () => new Promise((ok) => {
     if (ext) chrome.storage.local.get(KEY, (v) => ok((v && v[KEY]) || null));
     else { try { ok(JSON.parse(localStorage.getItem(KEY))); } catch (e) { ok(null); } }
@@ -52,6 +52,9 @@
     tr.off td{color:#8a93a6}
     .s{font-size:12px;color:#5b6478}
     .sw{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:8px 0 2px;font-size:13px}.sw label{display:flex;gap:6px;align-items:center;cursor:pointer}
+    .prior{margin:10px 0;padding:10px;border:1px dashed #c9d0de;border-radius:10px}.pr{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
+    .pr input{font:inherit;width:70px;padding:4px 6px;border:1px solid #c9d0de;border-radius:6px}
+    .la{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
     details{margin-top:6px}summary{cursor:pointer;font-size:13px;color:#33507a}
     .foot{font-size:11.5px;color:#6b7386;margin-top:10px}
     @media (max-width:560px){.big{font-size:24px}.p{padding:12px}}
@@ -67,13 +70,18 @@
 
   function render() {
     const data = P.read(document);
-    if (!data) { host.remove(); return; }
+    // Move on to the next semester only once the one we asked for is on screen (after a full reload,
+    // or once a partial postback has replaced the grid).
+    const ready = () => db.loadAll && db.loadAll.expect === currentTerm() && !(waitGrid && document.getElementById('GridView1') === waitGrid);
+    if (!data) { host.remove(); if (ready()) setTimeout(step, 800); return; }
     const rows = data.rows;
-    if (rows.some((r) => r.state === 'graded')) {
+    const stale = waitGrid && document.getElementById('GridView1') === waitGrid;
+    if (!stale && rows.length) {
       db.terms[data.term.id] = { name: data.term.name, rows, saved: new Date().toISOString().slice(0, 10) };
       save();
     }
     place();
+    if (ready()) setTimeout(step, 800);
     if (db.hidden) {
       root.innerHTML = '<style>' + CSS + '</style><div class="p"><div class="top"><span class="t">GWA calculator</span><span class="tag">Unofficial · not made by CTU</span><button class="b" data-a="show">Show</button></div></div>';
       return;
@@ -85,8 +93,10 @@
 
     const ids = Object.keys(db.terms).sort((a, b) => (a.slice(1) + a[0]).localeCompare(b.slice(1) + b[0]));
     const allRows = [].concat(...ids.map((id) => db.terms[id].rows));
-    const cum = G.compute(subjects(allRows), S);
-    const partialTerms = ids.filter((id) => db.terms[id].rows.some((r) => r.state !== 'graded')).length;
+    const pr = priorOk() ? [{ name: 'Earlier semesters', units: Number(db.prior.units), grade: String(db.prior.gwa) }] : [];
+    const cum = G.compute(subjects(allRows).concat(pr), S);
+    const opts = semesterOptions();
+    const partialTerms = ids.filter((id) => { const t = db.terms[id].rows; return t.some((r) => r.state === 'graded') && t.some((r) => r.state !== 'graded'); }).length;
 
     root.innerHTML = '<style>' + CSS + '</style><div class="p">' +
       '<div class="top"><span class="t">GWA · ' + esc(data.term.name) + '</span><span class="tag" title="This box is added by a student-made browser add-on. It is not part of the CTU grade portal.">Unofficial · not made by CTU</span>' +
@@ -105,15 +115,80 @@
         '<td class="n">' + esc(r.units) + '</td><td class="n">' + esc(r.state === 'graded' ? r.grade : STATE[r.state]) + '</td>' +
         '<td>' + (kindOf(r) ? '<input type="checkbox" data-k="' + kindOf(r) + '"' + (counts(r) ? ' checked' : '') + ' title="' + LABEL[kindOf(r)] + '">' : '<span class="s">always</span>') + '</td></tr>').join('') +
       '</tbody></table>' +
-      '<details' + (ids.length > 1 ? ' open' : '') + '><summary>Cumulative GWA: <b>' + fmt(cum.gwa, 2) + '</b> (' + ids.length + ' semester' + (ids.length === 1 ? '' : 's') + ' seen)</summary>' +
+      (db.loadAll ? '<div class="warn">' + esc(db.loadAll.msg || 'Loading semesters…') + ' <button class="b" data-a="stop">Stop</button></div>'
+        : notice ? '<div class="warn">' + esc(notice) + '</div>' : '') +
+      (opts.length > 1 && !db.loadAll ? '<div class="la"><button class="b" data-a="loadall">' + (ids.length < opts.length ? 'Load all semesters' : 'Reload all semesters') + '</button> <span class="s">' +
+        (ids.length < opts.length ? 'For your cumulative GWA: ' + ids.length + ' of ' + opts.length + ' loaded. ' : '') + 'Opens each semester in the dropdown for you, once, then comes back here (a few seconds each).</span></div>' : '') +
+      '<details' + (ids.length > 1 || db.loadAll ? ' open' : '') + '><summary>Cumulative GWA: <b>' + fmt(cum.gwa, 2) + '</b> (' + ids.length + ' of ' + (opts.length || ids.length) + ' semester' + (ids.length === 1 ? '' : 's') + ' loaded' + (pr.length ? ' + earlier' : '') + ')</summary>' +
         '<div class="s" style="margin:6px 0">' + (isFinite(cum.gwa) ? 'exact ' + fmt(cum.gwa, 4) + ' · ' + cum.units + ' units. ' : '') +
-        'Pick each semester in the dropdown above once to add it.' + (partialTerms ? ' ' + partialTerms + ' semester(s) still partial.' : '') + '</div>' +
+        (partialTerms ? partialTerms + ' semester(s) still partial. ' : '') + '</div>' +
+
         '<div>' + honorsLine(cum) + '</div>' +
-        '<table><tbody>' + ids.map((id) => { const r = G.compute(subjects(db.terms[id].rows), S); return '<tr><td>' + esc(db.terms[id].name) + '</td><td class="n">' + fmt(r.gwa, 2) + '</td><td class="n">' + r.units + ' u</td></tr>'; }).join('') + '</tbody></table>' +
+        '<table><tbody>' + ids.map((id) => { const r = G.compute(subjects(db.terms[id].rows), S); return '<tr' + (isFinite(r.gwa) ? '' : ' class="off"') + '><td>' + esc(db.terms[id].name) + '</td><td class="n">' + (isFinite(r.gwa) ? fmt(r.gwa, 2) : 'no grades yet') + '</td><td class="n">' + r.units + ' u</td></tr>'; }).join('') + '</tbody></table>' +
+        '<div class="prior"><div class="k">Earlier semesters not in the dropdown (optional)</div>' +
+          '<div class="pr"><label>GWA <input id="pg" inputmode="decimal" placeholder="1.50" value="' + esc(db.prior.gwa) + '"></label>' +
+          '<label>Units <input id="pu" inputmode="decimal" placeholder="45" value="' + esc(db.prior.units) + '"></label>' +
+          '<button class="b" data-a="prior">Save</button>' + (db.prior.gwa !== '' || db.prior.units !== '' ? '<button class="b" data-a="clearprior">Clear</button>' : '') + '</div>' +
+          '<div class="s">For semesters the portal doesn\'t list (e.g. before ' + esc(opts.length ? opts[0].name : 'the portal') + ' or from another school, if your program counts them). Use the GWA and total units from your records. Don\'t add semesters that are already loaded above.' +
+          (priorErr ? ' <b>' + esc(priorErr) + '</b>' : '') + '</div></div>' +
         '<button class="b" data-a="forget">Forget saved semesters</button></details>' +
       '<div class="foot"><b>Unofficial: not made by, endorsed by or connected to Cebu Technological University.</b> This box is added by a browser add-on, not by the portal; your official grades are the ones in the portal and your registrar records. It reads only the grades shown on this page; nothing is sent anywhere. ' +
         'Dean\'s list and honors use example cutoffs (Dean\'s list ' + R.dean + ', no grade below ' + R.deanMin + '; cum laude ' + R.cum + ', magna ' + R.magna + ', summa ' + R.summa + '): check the CTU student handbook. Change rules or plan target grades in gwa-calc.</div>' +
       '</div>';
+  }
+
+  // ---------- earlier semesters (typed in) ----------
+  let priorErr = '', notice = '';
+  function priorOk() {
+    const g = Number(String(db.prior.gwa).replace(',', '.')), u = Number(db.prior.units);
+    return db.prior.gwa !== '' && isFinite(g) && g >= S.best && g <= S.worst && u > 0;
+  }
+
+  // ---------- load all semesters ----------
+  // Picks each semester in the portal's own dropdown, the same as the student doing it by hand, and lets
+  // render() save it. State lives in storage because changing the dropdown may reload the whole page.
+  let waitGrid = null, stepping = false, watchdog = null;
+  function semesterOptions() {
+    const sel = document.getElementById('ddlSemester');
+    return sel ? [...sel.options].filter((o) => o.value).map((o) => ({ id: o.value, name: P.clean(o.text) })) : [];
+  }
+  function currentTerm() {
+    const sel = document.getElementById('ddlSemester');
+    return sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].value : '';
+  }
+  function startLoadAll() {
+    const opts = semesterOptions(), cur = currentTerm();
+    if (!opts.length) return;
+    db.loadAll = { queue: opts.map((o) => o.id).filter((id) => id !== cur), back: cur, expect: cur, total: opts.length - 1, done: 0, msg: 'Starting…' };
+    notice = ''; save(); render();
+  }
+  function finishLoadAll(msg) {
+    db.loadAll = null; waitGrid = null; clearTimeout(watchdog); notice = msg || ''; save(); render();
+  }
+  function pick(id) {
+    const sel = document.getElementById('ddlSemester');
+    if (!sel || ![...sel.options].some((o) => o.value === id)) return false;
+    waitGrid = document.getElementById('GridView1');
+    sel.value = id;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));   // runs the portal's own onchange (its postback)
+    clearTimeout(watchdog);
+    watchdog = setTimeout(() => finishLoadAll('Stopped: a semester took too long to load. Pick it in the dropdown by hand.'), 20000);
+    return true;
+  }
+  function step() {
+    const L = db.loadAll;
+    if (!L || stepping) return;
+    stepping = true; setTimeout(() => { stepping = false; }, 500);
+    clearTimeout(watchdog); waitGrid = null;
+    if (L.queue.length) {
+      const id = L.queue.shift(), name = (semesterOptions().find((o) => o.id === id) || {}).name || id;
+      L.done++; L.expect = id; L.msg = 'Loading ' + L.done + ' of ' + L.total + ': ' + name + '…';
+      save(); render();
+      if (!pick(id)) step();
+    } else if (L.back && currentTerm() !== L.back) {
+      L.msg = 'Done. Going back to where you were…'; const back = L.back; L.back = ''; L.expect = back; save(); render();
+      if (!pick(back)) finishLoadAll('All semesters loaded.');
+    } else finishLoadAll('All semesters loaded.');
   }
 
   function place() {
@@ -143,7 +218,14 @@
     if (act === 'copy') { const d = P.read(document); if (d) copy(P.pasteLines(d.rows.filter(counts))); return; }
     if (act === 'hide') db.hidden = true;
     if (act === 'show') db.hidden = false;
-    if (act === 'forget') db.terms = {};
+    if (act === 'forget') { db.terms = {}; notice = ''; }
+    if (act === 'loadall') return startLoadAll();
+    if (act === 'stop') return finishLoadAll('Stopped. Semesters loaded so far are kept.');
+    if (act === 'prior' || act === 'clearprior') {
+      const g = act === 'prior' ? root.getElementById('pg').value.trim() : '', u = act === 'prior' ? root.getElementById('pu').value.trim() : '';
+      db.prior = { gwa: g, units: u }; priorErr = '';
+      if ((g || u) && !priorOk()) priorErr = 'Enter a GWA from ' + S.best + ' to ' + S.worst + ' and the number of units.';
+    }
     save(); render();
   });
   root.addEventListener('change', (e) => {
@@ -163,8 +245,13 @@
 
   window.__ctuGwaPanel = { render };
   load().then((v) => {
-    if (v && typeof v === 'object') db = Object.assign({ terms: {}, hidden: false }, v, { include: Object.assign({}, P.INCLUDE, v.include) });
-    if (window.__ctuGwaBookmarklet) db.hidden = false;
+    if (v && typeof v === 'object') db = Object.assign({ terms: {}, hidden: false, loadAll: null }, v, { include: Object.assign({}, P.INCLUDE, v.include) });
+    db.prior = Object.assign({ gwa: '', units: '' }, db.prior);
+    if (window.__ctuGwaBookmarklet) {
+      db.hidden = false;
+      // A bookmark can't keep running across a full page reload; if a run was cut off, say so.
+      if (db.loadAll) { db.loadAll = null; notice = 'Loading all semesters stopped when the page reloaded. On this browser, pick each semester in the dropdown and tap the bookmark again, or use the extension.'; save(); }
+    }
     render();
   });
 })();
