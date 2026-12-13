@@ -28,7 +28,6 @@
   const LABEL = { pe: 'Count PE', pathfit: 'Count PATHFIT', nstp: 'Count NSTP' };
   const SHORT = { pe: 'PE', pathfit: 'PATHFIT', nstp: 'NSTP' };
   const STATE = { locked: '🔒 locked', pending: 'not posted', unknown: '?' };
-
   // ---------- panel ----------
   const host = document.createElement('div');
   host.id = 'ctu-gwa-panel';
@@ -97,6 +96,7 @@
     @media (max-width:640px){.cards{grid-template-columns:1fr}.huge{font-size:30px}}
     details{margin-top:6px}summary{cursor:pointer;font-size:13px;color:#33507a}
     .foot{font-size:11.5px;color:#6b7386;margin-top:10px}
+    .foot a{color:#c2410c;font-weight:600}
     @media (max-width:560px){.big{font-size:24px}.p{padding:12px}}
   `;
 
