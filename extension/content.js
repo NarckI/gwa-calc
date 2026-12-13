@@ -28,6 +28,18 @@
   const LABEL = { pe: 'Count PE', pathfit: 'Count PATHFIT', nstp: 'Count NSTP' };
   const SHORT = { pe: 'PE', pathfit: 'PATHFIT', nstp: 'NSTP' };
   const STATE = { locked: '🔒 locked', pending: 'not posted', unknown: '?' };
+  // Tips: public GCash QR Ph card (same image as in the public GitHub repos) and Ko-fi. The QR is only
+  // loaded when the student opens the Support box.
+  const QR_URL = 'https://raw.githubusercontent.com/NarckI/conv/main/.github/gcash-qr.png';
+  const KOFI_URL = 'https://ko-fi.com/narck';
+  let showSupport = false;
+  const supportBtn = () => '<button class="b sup" data-a="support" aria-expanded="' + showSupport + '">☕ Support</button>';
+  const supportBox = () => !showSupport ? '' :
+    '<div class="support"><img class="qr" src="' + QR_URL + '" alt="GCash QR code" width="240">' +
+    '<div class="st"><b>This add-on is free, made by a CTU student.</b> If it helped you, a small tip keeps it going.' +
+    '<div class="s">GCash / Maya: scan the QR with your GCash, Maya or bank app (any amount). On your phone? <a class="qrlink" href="' + QR_URL + '" target="_blank" rel="noopener">Open the QR</a>, save it, then use Upload QR in GCash or Maya.</div>' +
+    '<a class="kofi" href="' + KOFI_URL + '" target="_blank" rel="noopener">☕ Tip on Ko-fi</a>' +
+    '<button class="b" data-a="support">Close</button></div></div>';
 
   // ---------- panel ----------
   const host = document.createElement('div');
@@ -41,6 +53,12 @@
     .tag{font-size:11.5px;font-weight:600;color:#8a4b00;background:#fff3dc;border:1px solid #f1d58a;border-radius:999px;padding:2px 9px;margin-right:auto}
     .b{font:inherit;font-size:13px;border:1px solid #c9d0de;background:#f6f8fc;color:#1d2433;border-radius:8px;padding:5px 10px;cursor:pointer}
     .b:hover{background:#eaeef6}
+    .b.sup{background:#fff7ed;border-color:#fdba74;color:#9a3412;font-weight:600}.b.sup:hover{background:#ffedd5}
+    .support{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px 14px;margin:10px 0}
+    .support .qr{width:240px;max-width:100%;height:auto;border-radius:10px;border:1px solid #e5e7eb;background:#fff}
+    .support .st{flex:1;min-width:200px;font-size:13.5px}.support .st .s{margin:6px 0 2px}
+    .kofi{display:inline-block;background:#ff5e5b;color:#fff;text-decoration:none;font-weight:600;border-radius:8px;padding:6px 12px;margin:8px 8px 0 0}.kofi:hover{background:#e94a47}
+    .qrlink{font-weight:600;color:#c2410c}
     .row{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 4px}
     .k{font-size:12px;color:#5b6478}
     .big{font-size:28px;font-weight:700;letter-spacing:-.5px}
@@ -150,7 +168,8 @@
 
     root.innerHTML = '<style>' + CSS + '</style><div class="p">' +
       '<div class="top"><span class="t">GWA · ' + esc(term.name) + '</span><span class="tag" title="This box is added by a student-made browser add-on. It is not part of the CTU grade portal.">Unofficial · not made by CTU</span>' +
-      '<button class="b" data-a="copy">Copy for gwa-calc</button><button class="b" data-a="hide">Hide</button></div>' +
+      supportBtn() + '<button class="b" data-a="copy">Copy for gwa-calc</button><button class="b" data-a="hide">Hide</button></div>' +
+      supportBox() +
       '<div class="cards"><div class="card"><div class="k">Semester GWA · this semester</div><div class="huge sem">' + fmt(res.gwa, 2) + '</div>' +
         '<div class="s">' + (isFinite(res.gwa) ? 'exact ' + fmt(res.gwa, 4) + ' · ' : '') + res.units + ' units counted</div>' +
         (isFinite(res.gwa) ? '<div class="line">Dean\'s list (example rules): ' + (dl.ok ? '<span class="ok">Qualifies' + (locked || pending ? ' so far' : '') + '</span>' : '<span class="no">No: ' + esc(dl.why.join(', ')) + '</span>') + '</div>' : '') +
@@ -167,7 +186,7 @@
       priorBox(opts) +
       '<div class="foot"><b>Unofficial: not made by, endorsed by or connected to Cebu Technological University.</b> This box is added by a browser add-on, not by the portal; your official grades are the ones in the portal and your registrar records. It reads only the grades shown on this page; nothing is sent anywhere. ' +
         'Dean\'s list and honors use example cutoffs (Dean\'s list ' + R.dean + ', no grade below ' + R.deanMin + '; cum laude ' + R.cum + ', magna ' + R.magna + ', summa ' + R.summa + '): check the CTU student handbook. Change rules or plan target grades in gwa-calc. ' +
-        'Free, made by a student: if it helped, ☕ tip via <a href="https://raw.githubusercontent.com/NarckI/conv/main/.github/gcash-qr.png" target="_blank" rel="noopener">GCash / Maya QR</a> or <a href="https://ko-fi.com/narck" target="_blank" rel="noopener">Ko-fi</a>.</div>' +
+        'Free, made by a student: if it helped, ☕ tip via <a href="' + QR_URL + '" target="_blank" rel="noopener">GCash / Maya QR</a> or <a href="' + KOFI_URL + '" target="_blank" rel="noopener">Ko-fi</a>.</div>' +
       '</div>';
   }
 
@@ -329,7 +348,8 @@
     const pr = priorOk() ? [{ name: 'Earlier semesters', units: Number(db.prior.units), grade: String(db.prior.gwa) }] : [];
     const cum = G.compute(subjects([].concat(...ids.map((id) => db.terms[id].rows))).concat(pr), S);
     root.innerHTML = '<style>' + CSS + '</style><div class="p">' +
-      '<div class="top"><span class="t">GWA calculator</span><span class="tag" title="This box is added by a student-made browser add-on. It is not part of the CTU grade portal.">Unofficial · not made by CTU</span></div>' +
+      '<div class="top"><span class="t">GWA calculator</span><span class="tag" title="This box is added by a student-made browser add-on. It is not part of the CTU grade portal.">Unofficial · not made by CTU</span>' + supportBtn() + '</div>' +
+      supportBox() +
       '<div class="cards one">' + cumCard(cum, ids, opts, pr) + '</div>' +
       semTiles(ids, opts, '') + priorBox(opts) +
       '<div class="s">Or pick a semester above to see its grades and semester GWA.</div>' +
@@ -360,6 +380,7 @@
     const a = e.target.closest && e.target.closest('[data-a]');
     if (!a) return;
     const act = a.dataset.a;
+    if (act === 'support') { showSupport = !showSupport; render(); return; }
     if (act === 'copy') { const d = P.read(document); if (d) copy(P.pasteLines(d.rows.filter(counts))); return; }
     if (act === 'hide') db.hidden = true;
     if (act === 'show') db.hidden = false;
@@ -379,6 +400,14 @@
     }
     save(); render();
   });
+  // QR image blocked or offline: show a plain link instead.
+  root.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!img.classList || !img.classList.contains('qr')) return;
+    const a = document.createElement('a');
+    a.className = 'qrlink'; a.href = QR_URL; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open the GCash / Maya QR code';
+    img.replaceWith(a);
+  }, true);
   root.addEventListener('change', (e) => {
     const k = e.target.dataset && e.target.dataset.k;
     if (!k) return;
