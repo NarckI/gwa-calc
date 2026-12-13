@@ -1,0 +1,42 @@
+// Run: node tests/test_portal.js
+const P = require('../extension/portal-read.js');
+const G = require('../gwa.js');
+const fs = require('fs'), path = require('path');
+let ok = 0, fail = 0;
+const eq = (name, got, want) => { if (JSON.stringify(got) === JSON.stringify(want)) ok++; else { fail++; console.log('FAIL', name, 'got', JSON.stringify(got), 'want', JSON.stringify(want)); } };
+const row = (final, completion, extra) => Object.assign({ subject: ' CC 112L   ', desc: 'COMPUTER PROGRAMMING 1 (LAB)   ', units: '3.00', final, completion: completion || { text: '' }, evaluated: true }, extra);
+
+let r = P.classify(row({ text: ' 1.6 ' }));
+eq('graded', [r.code, r.units, r.grade, r.state], ['CC 112L', 3, '1.6', 'graded']);
+// a lock icon wins over any text inside the cell (never read a hidden grade)
+r = P.classify(row({ text: '1.2', icon: true }, null, { evaluated: false }));
+eq('locked ignores text', [r.state, r.grade], ['locked', '']);
+r = P.classify(row({ text: '' }, { text: '', icon: true }));
+eq('locked via completion icon', r.state, 'locked');
+r = P.classify(row({ text: '' }));
+eq('blank = not posted', [r.state, r.grade], ['pending', '']);
+r = P.classify(row({ text: 'INC' }, { text: '2.0' }));
+eq('completion replaces INC', [r.state, r.grade, r.note], ['graded', '2.0', 'completion grade (final was INC)']);
+r = P.classify(row({ text: 'inc' }));
+eq('special code', [r.state, r.grade], ['graded', 'INC']);
+r = P.classify(row({ text: '🔒' }));
+eq('odd text', r.state, 'unknown');
+r = P.classify(row({ text: '1.5' }, null, { units: '' }));
+eq('no units', r.units, '');
+
+eq('NSTP not counted', [P.defaultCount('NSTP 1'), P.defaultCount('CWTS 2'), P.defaultCount('PE 1')], [false, false, true]);
+
+// paste lines round-trip through gwa-calc's parser
+const rows = [P.classify(row({ text: '1.6' })), P.classify(Object.assign(row({ text: '1.1' }), { subject: 'PE 1', desc: 'PHYSICAL EDUCATION 1', units: '2.00' })),
+  P.classify(row({ text: '', icon: true })), P.classify(Object.assign(row({ text: '1.3' }), { subject: 'NSTP 1', desc: 'NATIONAL SERVICE TRAINING PROGRAM 1' }))];
+const parsed = G.parseLines(P.pasteLines(rows), G.SCALES.ph5);
+eq('paste count (locked skipped)', parsed.length, 3);
+eq('paste first', [parsed[0].units, parsed[0].grade, parsed[0].exclude], [3, '1.6', false]);
+eq('paste PE units', parsed[1].units, 2);
+eq('paste NSTP excluded', parsed[2].exclude, true);
+
+// the extension's copy of the engine must match the app's (tools/build-extension.sh copies it)
+eq('engine copy in sync', fs.readFileSync(path.join(__dirname, '../extension/gwa.js'), 'utf8') === fs.readFileSync(path.join(__dirname, '../gwa.js'), 'utf8'), true);
+
+console.log(ok + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

@@ -13,6 +13,19 @@ A free general weighted average (GWA) calculator and Latin honors checker for Fi
 
 Everything stays in the browser (local storage). No build step, no libraries, no server.
 
+## CTU grade portal add-on
+
+`extension/` is an unofficial browser extension (Chrome/Edge/Firefox, Manifest V3) that shows the semester and
+cumulative GWA, Dean's list and Latin honors check on the CTU grade portal's grades page. It reads only the grade
+cells the student can see (a locked subject stays locked until they evaluate the instructor), saves semesters only
+on the device and sends nothing anywhere. `portal.html` explains how to install it and has the same code as a
+bookmarklet for phones.
+
+```bash
+./tools/build-extension.sh   # copies gwa.js into extension/, builds dist/ctu-gwa-extension.zip and portal.html
+node tests/test_portal.js
+```
+
 ## Run
 
 Open `index.html`, or `python3 -m http.server 8799` in this folder.
