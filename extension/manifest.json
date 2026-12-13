@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "GWA Calculator for the CTU Grade Portal",
+  "short_name": "CTU GWA",
+  "version": "0.1.0",
+  "description": "Unofficial. Shows your semester and cumulative GWA, Dean's list and Latin honors check on the CTU grade portal. Reads only the grades on the page; nothing is sent anywhere.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://gradeportal.ctu.edu.ph/*"],
+      "js": ["gwa.js", "portal-read.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": { "id": "ctu-gwa@gwa-calc", "strict_min_version": "109.0" }
+  }
+}
