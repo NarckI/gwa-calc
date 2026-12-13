@@ -66,6 +66,16 @@
     .prog{background:#fff6e0;border:1px solid #f1d58a;border-radius:8px;padding:6px 10px;margin:8px 0;font-size:13px}
     .b.pri{background:#1f5fbf;border-color:#1f5fbf;color:#fff;font-weight:700;font-size:14px;padding:8px 16px}.b.pri:hover{background:#174f9f}
     .card .cl{margin-top:10px}
+    .ghost{color:#9fb3d1}
+    .cta{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0 2px;padding:12px 16px;border:0;border-radius:12px;cursor:pointer;text-align:left;
+      font:inherit;color:#fff;background:linear-gradient(135deg,#1f5fbf 0%,#1a8a86 100%);box-shadow:0 4px 14px rgba(31,95,191,.35);
+      transition:transform .12s ease,box-shadow .12s ease;animation:glow 2.4s ease-in-out infinite}
+    .cta:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(31,95,191,.45)}.cta:active{transform:translateY(0)}
+    .cta:focus-visible{outline:3px solid #f2c94c;outline-offset:2px}
+    .cta .ic{font-size:24px}.cta .tx{display:flex;flex-direction:column;flex:1}.cta b{font-size:16.5px;font-weight:800}
+    .cta small{font-size:12.5px;opacity:.9;margin-top:1px}.cta .ar{font-size:22px;font-weight:700}
+    @keyframes glow{0%,100%{box-shadow:0 4px 14px rgba(31,95,191,.35)}50%{box-shadow:0 4px 22px rgba(26,138,134,.6)}}
+    @media (prefers-reduced-motion:reduce){.cta{animation:none;transition:none}}
     @media (max-width:640px){.cards{grid-template-columns:1fr}.huge{font-size:30px}}
     details{margin-top:6px}summary{cursor:pointer;font-size:13px;color:#33507a}
     .foot{font-size:11.5px;color:#6b7386;margin-top:10px}
@@ -227,16 +237,16 @@
   function cumCard(cum, ids, opts, pr) {
     const missing = opts.length - ids.length, L = db.loadAll;
     return '<div class="card cum"><div class="k">Cumulative GWA · all semesters</div>' +
-      '<div class="huge">' + fmt(cum.gwa, 2) + '</div>' +
+      '<div class="huge">' + (isFinite(cum.gwa) ? fmt(cum.gwa, 2) : '<span class="ghost">?.??</span>') + '</div>' +
       '<div class="s">' + (isFinite(cum.gwa) ? 'exact ' + fmt(cum.gwa, 4) + ' · ' + cum.units + ' units · ' : '') +
         ids.length + ' of ' + opts.length + ' semesters loaded' + (pr.length ? ' + earlier' : '') + '</div>' +
       (isFinite(cum.gwa) ? '<div class="line">' + honorsLine(cum) + '</div>' : '') +
       (L ? '<div class="prog">' + esc(L.msg || 'Loading semesters…') + ' <button class="b" data-a="stop">Stop</button></div>'
         : (notice ? '<div class="prog">' + esc(notice) + '</div>' : '') +
-          (missing > 0 ? '<div class="need">' + (ids.length ? 'Not complete: ' + missing + ' semester' + (missing > 1 ? 's' : '') + ' not loaded yet.' : 'Load your semesters to see your cumulative GWA.') + '</div>' +
-            '<button class="b pri" data-a="loadall">Load all semesters</button>'
-            : opts.length ? '<button class="b" data-a="loadall">Reload all semesters</button>' : '') +
-          (opts.length ? ' <span class="s">Opens each semester for you, then comes back (a few seconds each).</span>' : '')) +
+          (missing > 0 ? (ids.length ? '<div class="need">Not complete: ' + missing + ' semester' + (missing > 1 ? 's' : '') + ' not loaded yet.</div>' : '') +
+            '<button class="cta" data-a="loadall"><span class="ic">📊</span><span class="tx"><b>' + (ids.length ? 'Complete my cumulative GWA' : 'Get my cumulative GWA') + '</b>' +
+            '<small>Loads all ' + opts.length + ' semesters for you · about ' + Math.max(10, Math.round(opts.length * 4 / 5) * 5) + ' seconds</small></span><span class="ar">→</span></button>'
+            : opts.length ? '<button class="b" data-a="loadall" title="Opens each semester again to pick up newly posted or unlocked grades">↻ Refresh all semesters</button> <span class="s">when new grades are posted</span>' : '')) +
       '<div class="cl">Count in all semesters: ' + ['pe', 'pathfit', 'nstp'].map((k) => '<label><input type="checkbox" data-k="' + k + '"' + (db.include[k] ? ' checked' : '') + '> ' + SHORT[k] + '</label>').join('') + '</div>' +
       '</div>';
   }
