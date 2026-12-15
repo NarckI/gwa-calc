@@ -46,3 +46,7 @@ a Ko-fi link and optional links to other tools. `config.js` and `img/` are not c
 ```bash
 node tests/test_gwa.js
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
