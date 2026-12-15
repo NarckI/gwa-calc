@@ -45,5 +45,19 @@ eq('paste NSTP excluded', parsed[2].exclude, true);
 // the extension's copy of the engine must match the app's (tools/build-extension.sh copies it)
 eq('engine copy in sync', fs.readFileSync(path.join(__dirname, '../extension/gwa.js'), 'utf8') === fs.readFileSync(path.join(__dirname, '../gwa.js'), 'utf8'), true);
 
+// mobile builds in portal.html (tools/make-bookmarklet.js): one-line bookmarklet, paste-safe userscript
+const portal = fs.readFileSync(path.join(__dirname, '../portal.html'), 'utf8');
+const unhtml = (s) => s.replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+const bmRaw = portal.match(/id="bmCode" readonly>([^<]*)/)[1], bm = unhtml(bmRaw);
+const us = unhtml(portal.match(/id="usCode" readonly>([^<]*)/)[1]);
+eq('bookmarklet one line, no %0A', [bm.startsWith('javascript:'), /\s|%0A/i.test(bm), bm.length < 40000], [true, false, true]);
+eq('bookmarklet href = textarea', portal.includes('href="' + bmRaw + '"'), true);
+const bmJs = decodeURIComponent(bm.slice(11));
+eq('bookmarklet runs before a semester is picked', /^\(function\(\)\{document\.getElementById\("GridView1"\)\|\|document\.getElementById\("ddlSemester"\)\?/.test(bmJs), true);
+eq('userscript header', [/@match +\*:\/\/\*\.ctu\.edu\.ph\/\*/.test(us), /@grant +none/.test(us), /^\/\/ @require/m.test(us)], [true, true, false]);
+eq('userscript ASCII, no huge lines, no early GridView1 exit',
+  [/[^\x00-\x7e]/.test(us), us.split('\n').every((l) => l.length <= 400), /GridView1['"]\)\)\s*return/.test(us), /__ctuGwaBookmarklet\s*=\s*1/.test(us)], [false, true, false, false]);
+eq('dist userscript = portal copy', fs.readFileSync(path.join(__dirname, '../dist/ctu-gwa.user.js'), 'utf8') === us, true);
+
 console.log(ok + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
