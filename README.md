@@ -19,10 +19,12 @@ Everything stays in the browser (local storage). No build step, no libraries, no
 cumulative GWA, Dean's list and Latin honors check on the CTU grade portal's grades page. It reads only the grade
 cells the student can see (a locked subject stays locked until they evaluate the instructor), saves semesters only
 on the device and sends nothing anywhere. `portal.html` explains how to install it and has the same code as a
-bookmarklet for phones.
+one-line minified bookmarklet for phones (Chrome/Brave Android, iPhone) and as a Tampermonkey userscript for
+Firefox on Android (`dist/ctu-gwa.user.js`), which won't save long bookmark URLs.
 
 ```bash
-./tools/build-extension.sh   # copies gwa.js into extension/, builds dist/ctu-gwa-extension.zip and portal.html
+npm install                  # build tool only (terser); the app and add-on have no dependencies
+./tools/build-extension.sh   # copies gwa.js into extension/, builds dist/ (zip + userscript) and portal.html
 node tests/test_portal.js
 ```
 

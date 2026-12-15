@@ -50,19 +50,44 @@
     <h2>On a phone or any browser: bookmark</h2>
     <p>Computer: drag this button to your bookmarks bar, then click it on your portal grades page.</p>
     <p><a class="bm" href="{{BOOKMARKLET}}" onclick="event.preventDefault()">CTU GWA</a></p>
-    <p>Phone (Chrome): bookmark this page, then edit the bookmark: name it <b>CTU GWA</b> and replace its URL with the code below. On your grades page, type <b>CTU GWA</b> in the address bar and tap the bookmark (not a search result).</p>
+    <p><b>Chrome / Brave on Android:</b></p>
+    <ol class="steps">
+      <li>Tap <b>Copy bookmark code</b> below.</li>
+      <li>Bookmark this page (the star in the menu), then edit that bookmark: name it <b>CTU GWA</b> and replace its URL with the code you copied. Save.</li>
+      <li>Log in to the portal, open your grades page and <b>pick a semester in the dropdown first</b>, so the grades table is showing.</li>
+      <li>Tap the <b>address bar</b>, type <b>CTU GWA</b> and tap the suggestion with the <b>star</b> (your bookmark), not a search result. Opening it from the Bookmarks menu doesn't work: Chrome only runs bookmark code that you start from the address bar.</li>
+    </ol>
+    <p class="muted small">iPhone (Safari): same idea. Bookmark this page, edit the bookmark's address to the code, then open it from the Bookmarks list while your grades page is open.</p>
     <button class="btn sm" id="copyBm">Copy bookmark code</button> <span class="muted small" id="copied"></span>
     <textarea class="code" id="bmCode" readonly>{{BOOKMARKLET}}</textarea>
-    <p class="muted small">About {{KB}} KB. It is the same code as the extension; it doesn't load anything from the internet.</p>
+    <p class="muted small">One line, about {{KB}} KB. It is the same code as the extension, minified; it doesn't load anything from the internet.</p>
+  </div>
+
+  <div class="card" id="firefox-android">
+    <h2>Firefox on Android: Tampermonkey</h2>
+    <p>Firefox for Android won't save a bookmark this long ("Could not edit bookmark"), so use the free Tampermonkey add-on instead. It then runs by itself every time you open the portal, and <b>Load all semesters</b> works too.</p>
+    <ol class="steps">
+      <li>In Firefox, open the menu → <b>Add-ons</b> → find <b>Tampermonkey</b> and add it.</li>
+      <li>Tap <b>Copy userscript</b> below.</li>
+      <li>Open Tampermonkey (menu → Add-ons → Tampermonkey) → <b>Dashboard</b> → the <b>+</b> tab (new script). Select all of its sample text, paste the userscript over it and save (File → Save, or the save icon).</li>
+      <li>Open your grades page on the portal. The GWA box appears under the semester picker; pick a semester and it shows that semester's GWA above the table.</li>
+    </ol>
+    <button class="btn sm" id="copyUs">Copy userscript</button> <span class="muted small" id="copiedUs"></span>
+    <textarea class="code" id="usCode" readonly>{{USERSCRIPT}}</textarea>
+    <p class="muted small">About {{US_KB}} KB, plain text only (no emoji or special symbols, so pasting can't garble it). Fully offline: no <code>@require</code>, nothing loaded from the internet, <code>@grant none</code>. You can also open <a href="dist/ctu-gwa.user.js"><code>ctu-gwa.user.js</code></a> with Tampermonkey installed to add it in one tap. Works the same in Tampermonkey or Violentmonkey on any browser.</p>
   </div>
 </main>
 <footer><div class="wrap"><a href="./">GWA Calculator</a> · free to use · <a href="privacy.html">Privacy</a> · unofficial, not affiliated with CTU</div></footer>
 <script>
-  document.getElementById('copyBm').onclick = function () {
-    var t = document.getElementById('bmCode'); t.select();
-    (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(function () { document.execCommand('copy'); });
-    document.getElementById('copied').textContent = 'Copied';
-  };
+  function copyBox(btn, box, note) {
+    document.getElementById(btn).onclick = function () {
+      var t = document.getElementById(box); t.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(function () { document.execCommand('copy'); });
+      document.getElementById(note).textContent = 'Copied';
+    };
+  }
+  copyBox('copyBm', 'bmCode', 'copied');
+  copyBox('copyUs', 'usCode', 'copiedUs');
 </script>
 </body>
 </html>
