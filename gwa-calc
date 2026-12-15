@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -eu
+dir=$(dirname "$(readlink -f "$0")")
+case "${1:-open}" in
+  open) exec xdg-open "$dir/index.html" ;;
+  -h|--help|help) echo "Usage: gwa-calc [open]  Open index.html in your browser." ;;
+  *) echo "Usage: gwa-calc [open]" >&2; exit 2 ;;
+esac
