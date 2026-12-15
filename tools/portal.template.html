@@ -60,7 +60,13 @@
     <p class="muted small">iPhone (Safari): same idea. Bookmark this page, edit the bookmark's address to the code, then open it from the Bookmarks list while your grades page is open.</p>
     <button class="btn sm" id="copyBm">Copy bookmark code</button> <span class="muted small" id="copied"></span>
     <textarea class="code" id="bmCode" readonly>{{BOOKMARKLET}}</textarea>
-    <p class="muted small">One line, about {{KB}} KB. It is the same code as the extension, minified; it doesn't load anything from the internet.</p>
+    <p class="muted small">One line, about {{KB}} KB. It is the same code as the extension, minified and compressed; it unpacks itself on your phone and doesn't load anything from the internet.</p>
+    <details>
+      <summary class="small">The bookmark says "too old" or "could not start"? Use the long version</summary>
+      <p class="muted small">Same code without compression, about {{PLAIN_KB}} KB, for older browsers. Use it the same way as above.</p>
+      <button class="btn sm" id="copyBmPlain">Copy long bookmark code</button> <span class="muted small" id="copiedPlain"></span>
+      <textarea class="code" id="bmPlain" readonly>{{BOOKMARKLET_PLAIN}}</textarea>
+    </details>
   </div>
 
   <div class="card" id="firefox-android">
@@ -88,6 +94,7 @@
   }
   copyBox('copyBm', 'bmCode', 'copied');
   copyBox('copyUs', 'usCode', 'copiedUs');
+  copyBox('copyBmPlain', 'bmPlain', 'copiedPlain');
 </script>
 </body>
 </html>

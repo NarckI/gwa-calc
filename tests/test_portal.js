@@ -50,10 +50,17 @@ const portal = fs.readFileSync(path.join(__dirname, '../portal.html'), 'utf8');
 const unhtml = (s) => s.replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const bmRaw = portal.match(/id="bmCode" readonly>([^<]*)/)[1], bm = unhtml(bmRaw);
 const us = unhtml(portal.match(/id="usCode" readonly>([^<]*)/)[1]);
-eq('bookmarklet one line, no %0A', [bm.startsWith('javascript:'), /\s|%0A/i.test(bm), bm.length < 40000], [true, false, true]);
+const plain = unhtml(portal.match(/id="bmPlain" readonly>([^<]*)/)[1]);
+eq('bookmarklets one line, no %0A', [bm.startsWith('javascript:'), plain.startsWith('javascript:'), /\s|%0A/i.test(bm + plain)], [true, true, false]);
+eq('short bookmarklet under 20 KB', bm.length < 20 * 1024, true);
 eq('bookmarklet href = textarea', portal.includes('href="' + bmRaw + '"'), true);
+const guard = 'if(!document.getElementById("GridView1")&&!document.getElementById("ddlSemester"))';
 const bmJs = decodeURIComponent(bm.slice(11));
-eq('bookmarklet runs before a semester is picked', /^\(function\(\)\{document\.getElementById\("GridView1"\)\|\|document\.getElementById\("ddlSemester"\)\?/.test(bmJs), true);
+eq('short one runs before a semester is picked', bmJs.startsWith('(function(){' + guard), true);
+eq('long one runs before a semester is picked', /^\(function\(\)\{document\.getElementById\("GridView1"\)\|\|document\.getElementById\("ddlSemester"\)\?/.test(decodeURIComponent(plain.slice(11))), true);
+const inner = require('zlib').inflateSync(Buffer.from(bmJs.match(/atob\("([A-Za-z0-9+/=]+)"\)/)[1], 'base64')).toString();
+let parses = true; try { new Function(inner); } catch (e) { parses = false; }
+eq('packed code inflates to valid JS with the panel', [parses, inner.includes('gwa-calc-portal-v1')], [true, true]);
 eq('userscript header', [/@match +\*:\/\/\*\.ctu\.edu\.ph\/\*/.test(us), /@grant +none/.test(us), /^\/\/ @require/m.test(us)], [true, true, false]);
 eq('userscript ASCII, no huge lines, no early GridView1 exit',
   [/[^\x00-\x7e]/.test(us), us.split('\n').every((l) => l.length <= 400), /GridView1['"]\)\)\s*return/.test(us), /__ctuGwaBookmarklet\s*=\s*1/.test(us)], [false, true, false, false]);
