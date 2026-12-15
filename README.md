@@ -43,3 +43,7 @@ To customize the site name, contact details or links, copy `config.example.js` t
 ```bash
 node tests/test_gwa.js
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
