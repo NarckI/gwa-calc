@@ -60,7 +60,7 @@
     const rows = [];
     table.querySelectorAll('tr').forEach((tr) => {
       const td = tr.querySelectorAll('td');
-      if (td.length < 6) return;
+      if (td.length < 6 || !tr.getClientRects().length) return;
       const box = td[C.ofa] && td[C.ofa].querySelector('input[type="checkbox"]');
       rows.push(P.classify({
         instructor: vis(td[C.instructor]), subject: vis(td[C.subject]), desc: vis(td[C.desc]), units: vis(td[C.units]),

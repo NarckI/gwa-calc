@@ -48,7 +48,7 @@ const USER_HEADER = `// ==UserScript==
 // @namespace    gwa-calc
 // @version      ${JSON.parse(read('extension/manifest.json')).version}
 // @description  Unofficial, not made by CTU. Semester and cumulative GWA, Dean's list and Latin honors check on the CTU grade portal. Works offline; sends nothing anywhere.
-// @match        *://*.ctu.edu.ph/*
+// @match        https://gradeportal.ctu.edu.ph/*
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==

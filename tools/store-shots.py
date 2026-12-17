@@ -86,6 +86,8 @@ def build(dst):
                        '<td>%s</td><td>%s</td><td>%s</td><td>%s</td>' % (mis, code, desc, units), r)
             r = r.replace('lblFinal_0" title="Final Grade">1.6<', 'lblFinal_%d" title="Final Grade">%s<' % (i, grade))
             r = r.replace('lblCompletion_0', 'lblCompletion_%d' % i).replace('ctl00_0', 'ctl00_%d' % i)
+            r = re.sub(r'data-idno="[^"]*"', 'data-idno="DEMO"', r)
+            r = re.sub(r'data-sysemcode="[^"]*"', 'data-sysemcode="%s"' % val, r)
             rows += r
         p = page[:m.start()] + head + rows + '</tbody></table>' + page[m.end():].split('</table>', 1)[1]
         p = p.replace('<option selected="selected" value="12024">', '<option value="12024">')
