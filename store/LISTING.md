@@ -53,7 +53,7 @@ Private by design
 • Your grades are saved only in your browser, for the cumulative GWA. Nothing is sent anywhere: no accounts, no analytics, no ads.
 • It runs only on gradeportal.ctu.edu.ph.
 
-Dean's list and Latin honors use example cutoffs; check the CTU student handbook. Your official grades are the ones on the portal and in your registrar records.
+Dean’s List and Latin honors estimates use the CTU Student Handbook 2024. Confirm eligibility with the registrar. Your official grades are the ones on the portal and in your registrar records.
 
 Free. If it helped you, there's an optional ☕ Support button (GCash/Maya QR or Ko-fi).
 ```

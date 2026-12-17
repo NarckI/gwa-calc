@@ -24,7 +24,7 @@
   const fmt = (x, d) => (isFinite(x) ? x.toFixed(d) : '–');
   const kindOf = (r) => P.kind(r.code, r.desc);
   const counts = (r) => { const k = kindOf(r); return k ? !!db.include[k] : true; };
-  const subjects = (rows) => rows.map((r) => ({ name: r.code, units: r.units, grade: r.state === 'graded' ? r.grade : '', exclude: !counts(r) }));
+  const subjects = (rows) => rows.map((r) => ({ name: r.code, nstp: kindOf(r) === 'nstp', units: r.units, grade: r.state === 'graded' ? r.grade : '', exclude: !counts(r) }));
   const LABEL = { pe: 'Count PE', pathfit: 'Count PATHFIT', nstp: 'Count NSTP' };
   const SHORT = { pe: 'PE', pathfit: 'PATHFIT', nstp: 'NSTP' };
   const STATE = { locked: '🔒 locked', pending: 'not posted', unknown: '?' };
@@ -156,7 +156,7 @@
       return;
     }
     const res = G.compute(subjects(rows), S);
-    const dl = G.deansList(res, R, S);
+    const dl = G.ctuDean(subjects(rows), R);
     const locked = rows.filter((r) => r.state === 'locked').length, pending = rows.filter((r) => r.state === 'pending').length;
     const other = rows.filter((r) => r.state === 'unknown').length;
 
@@ -172,12 +172,13 @@
       supportBox() +
       '<div class="cards"><div class="card"><div class="k">Semester GWA · this semester</div><div class="huge sem">' + fmt(res.gwa, 2) + '</div>' +
         '<div class="s">' + (isFinite(res.gwa) ? 'exact ' + fmt(res.gwa, 4) + ' · ' : '') + res.units + ' units counted</div>' +
-        (isFinite(res.gwa) ? '<div class="line">Dean\'s list (example rules): ' + (dl.ok ? '<span class="ok">Qualifies' + (locked || pending ? ' so far' : '') + '</span>' : '<span class="no">No: ' + esc(dl.why.join(', ')) + '</span>') + '</div>' : '') +
+        (isFinite(res.gwa) ? '<div class="line">Dean’s List estimate · GPA ' + fmt(dl.gwa, 3) + ' · ' +
+          (dl.ok ? '<span class="ok">Meets grade and unit checks so far</span>' : '<span class="no">' + esc(dl.why.join(', ')) + '</span>') + '</div>' : '') +
       '</div>' + cumCard(cum, ids, opts, pr) + '</div>' +
       semTiles(ids, opts, term.id) +
       (locked || pending || other ? '<div class="warn"><b>Not counted yet (' + (locked + pending + other) + '):</b> this semester\'s GWA is partial.' + missList(rows) + '</div>' : '') +
       '<div class="sw">' + ['pe', 'pathfit', 'nstp'].filter((k) => rows.concat(allRows).some((r) => kindOf(r) === k)).map((k) => '<label><input type="checkbox" data-k="' + k + '"' + (db.include[k] ? ' checked' : '') + '> ' + LABEL[k] + '</label>').join('') +
-        '<span class="s">Not sure if your program counts PE or PATHFIT? Check the student handbook.</span></div>' +
+        '<span class="s">Switches affect GWA and Latin honors estimates only.</span></div>' +
       '<table><thead><tr><th>Subject</th><th class="n">Units</th><th class="n">Grade</th><th>Count</th></tr></thead><tbody>' +
       rows.map((r) => '<tr class="' + (counts(r) && r.state === 'graded' ? '' : 'off') + '"><td>' + esc(r.code) + (r.note ? ' <span class="s">(' + esc(r.note) + ')</span>' : '') + '</td>' +
         '<td class="n">' + esc(r.units) + '</td><td class="n">' + esc(r.state === 'graded' ? r.grade : STATE[r.state]) + '</td>' +
@@ -185,7 +186,11 @@
       '</tbody></table>' +
       priorBox(opts) +
       '<div class="foot"><b>Unofficial: not made by, endorsed by or connected to Cebu Technological University.</b> This box is added by a browser add-on, not by the portal; your official grades are the ones in the portal and your registrar records. It reads only the grades shown on this page; nothing is sent anywhere. ' +
-        'Dean\'s list and honors use example cutoffs (Dean\'s list ' + R.dean + ', no grade below ' + R.deanMin + '; cum laude ' + R.cum + ', magna ' + R.magna + ', summa ' + R.summa + '): check the CTU student handbook. Change rules or plan target grades in gwa-calc. ' +
+        '<a href="https://fliphtml5.com/lvtpu/flnw/CTU_Student_Handbook/" target="_blank" rel="noopener noreferrer">CTU Student Handbook 2024</a> · Honors checks use three decimals with ties favoring students. ' +
+        'Dean’s List requires a regular load, at least 18 completed academic units and no serious offenses. Only NSTP and its components are omitted from that average. ' +
+        'All course grades count toward the grade limit. ' +
+        'Latin honors also require graduation, 75% residency credit, INC resolution within one academic year and no academic dishonesty finding. ' +
+        'Dean’s List GPA ≤ 1.750. Grades must be 2.50 or better. ' +
         'Free, made by a student: if it helped, ☕ tip via <a href="' + QR_URL + '" target="_blank" rel="noopener">GCash / Maya QR</a> or <a href="' + KOFI_URL + '" target="_blank" rel="noopener">Ko-fi</a>.</div>' +
       '</div>';
   }

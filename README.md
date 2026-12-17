@@ -13,6 +13,14 @@ A free general weighted average (GWA) calculator and Latin honors checker for Fi
 
 Everything stays in the browser (local storage). No build step, no libraries, no server.
 
+## CTU 2024 estimates
+
+The 1.00–5.00 preset and portal tools use the [2024 CTU Student Handbook](https://fliphtml5.com/lvtpu/flnw/CTU_Student_Handbook/) (Academic Honors §§3–4 and Article 7 §2).
+Dean’s List requires a semester average of 1.750 or better, a regular load of at least 18 completed academic units and no serious offenses.
+The check omits NSTP and its components from the average and units, includes PE and PATHFIT, and checks every course against 2.50. GWA switches affect the displayed averages and Latin honors estimate separately.
+
+Latin honors thresholds are 1.200, 1.450 and 1.750. The calculator accepts 2.50 under §3 and assumes rounding to three decimals with ties favoring the student. It counts numeric passing academic units. Confirm nonnumeric credits, actual load, graduation, 75% residency, INC resolution within one academic year and conduct with the registrar.
+
 ## Screenshots
 
 ![GWA calculator with an example: semester GWA, Dean's list and Latin honors check](screenshots/calculator.png)
