@@ -37,7 +37,9 @@ on the device and sends nothing anywhere. `portal.html` explains how to install 
 one-line compressed bookmarklet (~17 KB, plain ~36 KB fallback) for phones (Chrome/Brave Android, iPhone) and as a Tampermonkey userscript for
 Firefox on Android (`dist/ctu-gwa.user.js`), which won't save long bookmark URLs.
 
-After updating to 0.3.0, select a semester and load all semesters again. Older shared history stays unused. Re-enter any prior totals.
+Completed semesters may omit the student ID. Version 0.3.1 matches those pages by a hash of the displayed name and course within the tab. Grades stay in the tab until a semester supplies the ID. Sign out between students.
+
+After updating from 0.2, select a semester and load all semesters again. Older shared history stays unused. Re-enter any prior totals.
 
 ```bash
 npm install                  # build tool only (terser); the app and add-on have no dependencies

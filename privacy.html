@@ -34,7 +34,7 @@
     <h2>What it stores, and where</h2>
     <ul>
       <li>The grades of the semesters you open, your Count PE / PATHFIT / NSTP choices and any earlier-semester GWA you type are saved <b>only in your browser</b> (the extension's local storage, or the page's local storage for the bookmark). They are used only to show your semester and cumulative GWA.</li>
-      <li>The current tab keeps the semester loading queue in session storage. “Forget saved semesters and prior totals” (under "Add earlier semesters · forget saved data" in the add-on) clears the current account’s grades and prior totals. Older shared records remain unused. For a bookmark or userscript, clearing portal site data removes all local histories and may sign you out. Removing the extension deletes everything it saved.</li>
+      <li>The current tab keeps the semester loading queue in session storage. Some semesters omit the student ID. The calculator hashes the displayed student name and course to match those pages within this tab. Session storage holds that hash, the linked account hash and any grades awaiting a student ID. Without an ID those grades stay in the tab only. “Forget saved semesters and prior totals” (under "Add earlier semesters · forget saved data" in the add-on) clears the current account’s grades and prior totals. Older shared records remain unused. For a bookmark or userscript, clearing portal site data removes all local histories and may sign you out. Removing the extension deletes everything it saved.</li>
       <li>The GWA Calculator web page saves what you type in your browser's local storage in the same way.</li>
     </ul>
   </div>

@@ -10,6 +10,8 @@ from playwright.sync_api import sync_playwright
 
 URL = 'https://gradeportal.ctu.edu.ph/viewgrade'
 PAGE = """<div class="content-card">
+<div class="student-profile-card"><span class="student-name">Demo Name</span>
+<span class="student-course">Test Course</span></div>
 <select id="ddlSemester"><option value="">Choose</option>
 <option value="12024">First</option><option value="22024">Second</option></select>
 <div id="rows"></div></div>
@@ -22,7 +24,7 @@ function show(id) {
     <th>Unit</th><th>Final</th><th>Completion</th><th>OFA</th></tr>
     <tr><td>Teacher</td><td>M</td><td>TEST</td><td>Example</td><td>3</td>
     <td>${t==='12024'?'1.50':'2.00'}</td><td></td>
-    <td><a data-idno="${id}" data-sysemcode="${t}"></a></td></tr></table>` : '';
+    <td>${t==='12024' ? 'Completed' : `<a data-idno="${id}" data-sysemcode="${t}"></a>`}</td></tr></table>` : '';
 }
 picker.onchange = () => setTimeout(() => show('student-alpha'), 250);
 </script>"""
@@ -44,6 +46,8 @@ def check(page, name, source=None):
     panel = page.locator('#ctu-gwa-panel')
     panel.get_by_text('2 of 2 semesters loaded', exact=False).first.wait_for()
     assert panel.locator('.cum .huge').inner_text() == '1.75', panel.locator('.cum').inner_text()
+    assert 'Demo Name' not in page.evaluate('JSON.stringify(sessionStorage)')
+    assert 'student-alpha' not in page.evaluate('JSON.stringify(sessionStorage)')
     page.reload()
     if source:
         page.evaluate(source)
@@ -62,6 +66,9 @@ def check(page, name, source=None):
     panel.get_by_text('0 of 2 semesters loaded', exact=False).first.wait_for()
     if source:
         assert 'student-alpha' not in page.evaluate('JSON.stringify(localStorage)')
+    page.evaluate("document.querySelector('.student-name').textContent='New Name';picker.value='12024';show('new')")
+    panel.get_by_text('1 of 2 semesters loaded', exact=False).first.wait_for()
+    assert panel.locator('.cum .huge').inner_text() == '1.50'
     assert not errors, errors
     print('PASS', name)
     page.close()
