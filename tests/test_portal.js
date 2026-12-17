@@ -60,8 +60,8 @@ eq('short one runs before a semester is picked', bmJs.startsWith('(function(){' 
 eq('long one runs before a semester is picked', /^\(function\(\)\{document\.getElementById\("GridView1"\)\|\|document\.getElementById\("ddlSemester"\)\?/.test(decodeURIComponent(plain.slice(11))), true);
 const inner = require('zlib').inflateSync(Buffer.from(bmJs.match(/atob\("([A-Za-z0-9+/=]+)"\)/)[1], 'base64')).toString();
 let parses = true; try { new Function(inner); } catch (e) { parses = false; }
-eq('packed code inflates to valid JS with the panel', [parses, inner.includes('gwa-calc-portal-v1')], [true, true]);
-eq('userscript header', [/@match +\*:\/\/\*\.ctu\.edu\.ph\/\*/.test(us), /@grant +none/.test(us), /^\/\/ @require/m.test(us)], [true, true, false]);
+eq('packed code inflates to valid JS with the panel', [parses, inner.includes('gwa-calc-portal-v2')], [true, true]);
+eq('userscript header', [/@match +https:\/\/gradeportal\.ctu\.edu\.ph\/\*/.test(us), /@grant +none/.test(us), /^\/\/ @require/m.test(us)], [true, true, false]);
 eq('userscript ASCII, no huge lines, no early GridView1 exit',
   [/[^\x00-\x7e]/.test(us), us.split('\n').every((l) => l.length <= 400), /GridView1['"]\)\)\s*return/.test(us), /__ctuGwaBookmarklet\s*=\s*1/.test(us)], [false, true, false, false]);
 eq('dist userscript = portal copy', fs.readFileSync(path.join(__dirname, '../dist/ctu-gwa.user.js'), 'utf8') === us, true);

@@ -6,19 +6,47 @@
   const G = window.GWA, P = window.CTUPortal;
   if (!G || !P || window.__ctuGwaPanel) { if (window.__ctuGwaPanel) window.__ctuGwaPanel.render(); return; }
   const S = G.SCALES.ph5, R = G.HONORS.ph5;
-  const KEY = 'gwa-calc-portal-v1';
+  if (location.origin !== 'https://gradeportal.ctu.edu.ph' || window !== top) return;
+  const KEY = 'gwa-calc-portal-v2:', scanKey = KEY + 'scan';
+  // Pre-v2 histories have no owner. Leave those records untouched.
+  async function historyKey(id) {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(KEY + id));
+    return KEY + Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, '0')).join('');
+  }
+  function resumeScan() {
+    try {
+      const scan = JSON.parse(sessionStorage.getItem(scanKey));
+      if (scan?.until > Date.now() && Array.isArray(scan.queue)) return scan;
+      sessionStorage.removeItem(scanKey);
+    } catch { /* Storage may be disabled. */ }
+    return null;
+  }
+  function account() {
+    const links = [...document.querySelectorAll('#GridView1 [data-idno]')];
+    const ids = new Set(links.map(a => a.dataset.idno?.trim()));
+    return ids.size === 1 ? [...ids][0] || null : null;
+  }
   const ext = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
 
-  // ---------- storage: { terms: { id: { name, rows, saved } }, count: { code: bool }, hidden } ----------
-  let db = { terms: {}, include: Object.assign({}, P.INCLUDE), hidden: false, loadAll: null, prior: { gwa: '', units: '' } };
-  const load = () => new Promise((ok) => {
-    if (ext) chrome.storage.local.get(KEY, (v) => ok((v && v[KEY]) || null));
-    else { try { ok(JSON.parse(localStorage.getItem(KEY))); } catch (e) { ok(null); } }
+  const fresh = () => ({ terms: {}, include: {...P.INCLUDE}, hidden: false, prior: { gwa: '', units: '' } });
+  let bound = null, loading = false, forgotten = null, recordKey = null;
+  let db = {...fresh(), loadAll: resumeScan()};
+  const load = key => new Promise(resolve => {
+    if (ext) chrome.storage.local.get(key, v => resolve(v?.[key]));
+    else try { resolve(JSON.parse(localStorage.getItem(key))); } catch { resolve(null); }
   });
-  const save = () => {
-    if (ext) chrome.storage.local.set({ [KEY]: db });
-    else try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* storage off: still works for this page */ }
-  };
+  function save() {
+    const {loadAll, ...record} = db;
+    try {
+      if (loadAll) sessionStorage.setItem(scanKey, JSON.stringify(loadAll));
+      else sessionStorage.removeItem(scanKey);
+    } catch { notice = 'This tab cannot save loading progress.'; }
+    if (!recordKey || loading || account() !== bound) return;
+    const key = recordKey;
+    if (ext) chrome.storage.local.set({[key]: record});
+    else try { localStorage.setItem(key, JSON.stringify(record)); }
+    catch { notice = 'Unable to save history in this browser.'; }
+  }
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = (x, d) => (isFinite(x) ? x.toFixed(d) : '–');
@@ -127,30 +155,76 @@
         : '<span class="no">Not in the Latin honors range yet</span>';
   }
 
+  function gridMatches() {
+    return [...document.querySelectorAll('#GridView1 [data-sysemcode]')]
+      .every(a => a.dataset.sysemcode.trim() === currentTerm());
+  }
   function render() {
+    const grid = document.getElementById('GridView1');
+    const acct = grid ? account() : null;
+    const scan = db.loadAll;
+    if (scan && currentTerm() !== scan.expect) {
+      return finishLoadAll('Stopped because the account or semester changed.');
+    }
+    if (acct !== bound) {
+      bound = acct; recordKey = null;
+      forgotten = null;
+      db = {...fresh(), loadAll: scan};
+      root.replaceChildren();
+      loading = !!acct;
+      if (acct) {
+        const target = db;
+        historyKey(acct).then(async key => {
+          const record = await load(key);
+          if (target !== db) return;
+          recordKey = key;
+          if (record) {
+            const {terms, include, hidden, prior} = record;
+            Object.assign(db, {terms, include, hidden, prior});
+          }
+          if (window.__ctuGwaBookmarklet) db.hidden = false;
+          loading = false;
+          render();
+        }).catch(() => {
+          if (target !== db) return;
+          loading = false;
+          notice = 'Unable to open saved history.';
+          render();
+        });
+        return;
+      }
+    }
+    if (loading) return;
+    if (scan && recordKey && scan.owner && scan.owner !== recordKey)
+      return finishLoadAll('Stopped because the account changed.');
+    if (scan && recordKey && !scan.owner) { scan.owner = recordKey; save(); }
+    if (grid && (!gridMatches() || (grid === gridNode && gridTerm && gridTerm.id !== currentTerm()))) {
+      if (scan && !watchdog) armWatchdog();
+      if (scan) {
+        root.innerHTML = '<style>' + CSS + '</style><div class="p prog">' + esc(scan.msg) +
+          ' <button class="b" data-a="stop">Stop</button></div>';
+      }
+      return;
+    }
+    if (grid && !acct) notice = 'Account unavailable. Current grades only. History is disabled.';
+    if (acct && notice.startsWith('Account unavailable')) notice = '';
+
     const data = P.read(document);
     // Move on to the next semester only once the one we asked for is on screen (after a full reload,
     // or once a partial postback has replaced the grid).
-    const grid = document.getElementById('GridView1');
-    if (waitGrid && grid && grid !== waitGrid) waitGrid = null;   // a partial postback replaced the table
+    if (waitGrid && ((grid && grid !== waitGrid) || (!grid && !currentTerm()))) waitGrid = null;
     // The table belongs to the semester that was selected when this table appeared. The portal changes
     // the dropdown a moment before it loads the new table, so the dropdown alone can't be trusted.
     if (grid !== gridNode) { gridNode = grid; gridTerm = data ? data.term : null; }
-    const ready = isReady;
-    if (db.loadAll && !ready() && !watchdog) armWatchdog();
-    if (!data) { renderStart(); if (ready()) scheduleStep(); return; }
+    if (db.loadAll && !isReady() && !watchdog) armWatchdog();
+    if (!data) { renderStart(); if (isReady()) scheduleStep(); return; }
     const rows = data.rows, term = gridTerm || data.term;
-    const stale = !!waitGrid;   // the dropdown was changed on this page but its table hasn't arrived yet
-    if (!stale && rows.length) {
-      // Two semesters never have the same subject list: another semester with exactly these subjects is a
-      // stale copy (saved by an older version while a slow page was still loading), so drop it.
-      const sig = (rs) => rs.map((r) => r.code).join('|');
-      Object.keys(db.terms).forEach((id) => { if (id !== term.id && sig(db.terms[id].rows) === sig(rows)) delete db.terms[id]; });
+    if (!waitGrid && rows.length && grid !== forgotten) {
       db.terms[term.id] = { name: term.name, rows, saved: new Date().toISOString().slice(0, 10) };
       save();
     }
     place();
-    if (ready()) scheduleStep();
+    if (isReady()) scheduleStep();
     if (db.hidden) {
       root.innerHTML = '<style>' + CSS + '</style><div class="p"><div class="top"><span class="t">GWA calculator</span><span class="tag">Unofficial · not made by CTU</span><button class="b" data-a="show">Show</button></div></div>';
       return;
@@ -224,21 +298,24 @@
   }
   function startLoadAll() {
     const opts = semesterOptions(), cur = currentTerm();
-    if (!opts.length) return;
+    if (!opts.length || db.loadAll) return;
+    forgotten = null;
     const queue = opts.map((o) => o.id).filter((id) => id !== cur);
-    db.loadAll = { queue, back: cur, expect: cur, total: queue.length, done: 0, msg: 'Starting…' };
+    db.loadAll = { owner: recordKey, until: Date.now() + 20000, queue, back: cur, expect: cur, total: queue.length, done: 0, msg: 'Starting…' };
     notice = ''; save(); render();
   }
   function finishLoadAll(msg) {
-    db.loadAll = null; waitGrid = null; clearTimeout(watchdog); watchdog = null; notice = msg || ''; save(); render();
+    clearTimeout(stepTimer); stepTimer = null; db.loadAll = null; waitGrid = null; clearTimeout(watchdog); watchdog = null; notice = msg || ''; save(); render();
   }
   function pick(id) {
     const sel = document.getElementById('ddlSemester');
     if (!sel || ![...sel.options].some((o) => o.value === id)) return false;
+    db.loadAll.until = Date.now() + 20000;
+    save();
     waitGrid = document.getElementById('GridView1') || 'none';
     sel.value = id;
     sel.dispatchEvent(new Event('change', { bubbles: true }));   // runs the portal's own onchange (its postback)
-    armWatchdog();
+    if (db.loadAll) { armWatchdog(); render(); }
     return true;
   }
   // If a semester doesn't show a grades table within 20 s, skip it and go on.
@@ -247,19 +324,19 @@
     watchdog = setTimeout(() => {
       watchdog = null; const L = db.loadAll; if (!L) return;
       L.skipped = (L.skipped || 0) + 1; save(); step(true);
-    }, 20000);
+    }, Math.max(0, db.loadAll.until - Date.now()));
   }
   function step(force) {
     const L = db.loadAll;
     if (!L || (!force && !isReady())) return;
     clearTimeout(stepTimer); stepTimer = null; clearTimeout(watchdog); watchdog = null;
+    if (!force && currentTerm() && !recordKey) return finishLoadAll('Stopped. Could not verify the student account.');
     if (L.queue.length) {
       const id = L.queue.shift(), name = (semesterOptions().find((o) => o.id === id) || {}).name || id;
       L.done++; L.expect = id; L.msg = 'Loading ' + L.done + ' of ' + L.total + ': ' + name + '…';
-      save(); render();
-      if (!pick(id)) step();
-    } else if (L.back && currentTerm() !== L.back) {
-      L.msg = 'Done. Going back to where you were…'; const back = L.back; L.back = ''; L.expect = back; save(); render();
+      if (!pick(id)) { L.skipped = (L.skipped || 0) + 1; step(true); }
+    } else if (!L.restoring && currentTerm() !== L.back) {
+      L.msg = 'Done. Going back to where you were…'; const back = L.back; L.restoring = true; L.expect = back;
       if (!pick(back)) finishLoadAll('All semesters loaded.');
     } else finishLoadAll(L.skipped ? 'Done, but ' + L.skipped + ' semester(s) didn\'t load. Pick them in the dropdown by hand.' : 'All semesters loaded.');
   }
@@ -318,7 +395,7 @@
           '<button class="b" data-a="prior">Save</button>' + (db.prior.gwa !== '' || db.prior.units !== '' ? '<button class="b" data-a="clearprior">Clear</button>' : '') + '</div>' +
           '<div class="s">For semesters the portal doesn\'t list (e.g. before ' + esc(opts.length ? opts[0].name : 'the portal') + ' or from another school, if your program counts them). Use the GWA and total units from your records. Don\'t add semesters that are already loaded above.' +
           (priorErr ? ' <b>' + esc(priorErr) + '</b>' : '') + '</div></div>' +
-        '<button class="b" data-a="forget">Forget saved semesters</button></details>';
+        '<button class="b" data-a="forget">Forget saved semesters and prior totals</button></details>';
   }
 
   // The cumulative GWA card: big number, how many semesters it covers, and the Load all button.
@@ -357,7 +434,7 @@
       supportBox() +
       '<div class="cards one">' + cumCard(cum, ids, opts, pr) + '</div>' +
       semTiles(ids, opts, '') + priorBox(opts) +
-      '<div class="s">Or pick a semester above to see its grades and semester GWA.</div>' +
+      '<div class="s">Select a semester to view your saved history and grades.</div>' +
       '<div class="foot"><b>Unofficial: not made by, endorsed by or connected to Cebu Technological University.</b> Reads only the grades shown on the portal; nothing is sent anywhere.</div></div>';
   }
 
@@ -389,7 +466,11 @@
     if (act === 'copy') { const d = P.read(document); if (d) copy(P.pasteLines(d.rows.filter(counts))); return; }
     if (act === 'hide') db.hidden = true;
     if (act === 'show') db.hidden = false;
-    if (act === 'forget') { db.terms = {}; notice = ''; }
+    if (act === 'forget') {
+      if (db.loadAll) finishLoadAll('Stopped.');
+      forgotten = document.getElementById('GridView1');
+      db.terms = {}; db.prior = fresh().prior; notice = 'History cleared.';
+    }
     if (act === 'loadall') return startLoadAll();
     if (act === 'go') {
       const sel = document.getElementById('ddlSemester'), id = a.dataset.id;
@@ -430,14 +511,9 @@
   }).observe(document.body, { childList: true, subtree: true });
 
   window.__ctuGwaPanel = { render };
-  load().then((v) => {
-    if (v && typeof v === 'object') db = Object.assign({ terms: {}, hidden: false, loadAll: null }, v, { include: Object.assign({}, P.INCLUDE, v.include) });
-    db.prior = Object.assign({ gwa: '', units: '' }, db.prior);
-    if (window.__ctuGwaBookmarklet) {
-      db.hidden = false;
-      // A bookmark can't keep running across a full page reload; if a run was cut off, say so.
-      if (db.loadAll) { db.loadAll = null; notice = 'Loading all semesters stopped when the page reloaded. On this browser, pick each semester in the dropdown and tap the bookmark again, or use the extension.'; save(); }
-    }
-    render();
-  });
+  document.addEventListener('change', e => {
+    if (e.target.id === 'ddlSemester' && e.isTrusted && db.loadAll)
+      finishLoadAll('Stopped because you changed semesters.');
+  }, true);
+  render();
 })();

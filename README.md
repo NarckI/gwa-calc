@@ -32,16 +32,18 @@ The CTU grade portal add-on (made-up data):
 ## CTU grade portal add-on
 
 `extension/` is an unofficial browser extension (Chrome/Edge/Firefox, Manifest V3) that shows the semester and
-cumulative GWA, Dean's list and Latin honors check on the CTU grade portal's grades page. It reads only the grade
-cells the student can see (a locked subject stays locked until they evaluate the instructor), saves semesters only
+cumulative GWA, Dean's list and Latin honors check on the CTU grade portal's grades page. It uses a local hash of the portal student ID to separate histories. It reads visible grades (a locked subject stays locked until they evaluate the instructor), saves semesters only
 on the device and sends nothing anywhere. `portal.html` explains how to install it and has the same code as a
-one-line compressed bookmarklet (~16 KB, plain ~32 KB fallback) for phones (Chrome/Brave Android, iPhone) and as a Tampermonkey userscript for
+one-line compressed bookmarklet (~17 KB, plain ~36 KB fallback) for phones (Chrome/Brave Android, iPhone) and as a Tampermonkey userscript for
 Firefox on Android (`dist/ctu-gwa.user.js`), which won't save long bookmark URLs.
+
+After updating to 0.3.0, select a semester and load all semesters again. Older shared history stays unused. Re-enter any prior totals.
 
 ```bash
 npm install                  # build tool only (terser); the app and add-on have no dependencies
 ./tools/build-extension.sh   # copies gwa.js into extension/, builds dist/ (zip + userscript) and portal.html
 node tests/test_portal.js
+python3 tests/test_history.py  # optional offline checks with Playwright Chromium
 ```
 
 Store submission: `store/LISTING.md` (listing text, privacy answers, reviewer notes), `store/*.png` (screenshots with

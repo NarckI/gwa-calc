@@ -63,7 +63,7 @@ Free. If it helped you, there's an optional ☕ Support button (GCash/Maya QR or
 - **Single purpose:**
   Shows the student's semester and cumulative GWA, Dean's list and Latin honors check on the CTU grade portal's grades page, computed from the grades shown on that page.
 - **Permission justification, `storage`:**
-  Saves the grades of semesters the student has opened, and their Count PE/PATHFIT/NSTP choices, in chrome.storage.local so the cumulative GWA can be shown across semesters. Stays on the device.
+  Uses a local hash of the portal student ID to separate histories. Saves the grades of semesters the student has opened, and their Count PE/PATHFIT/NSTP choices, in chrome.storage.local so the cumulative GWA can be shown across semesters. Stays on the device.
 - **Host permission justification (content script on `https://gradeportal.ctu.edu.ph/*`):**
   The add-on only works on the CTU grade portal: it reads the grades table on that page and shows the GWA box above it. It runs on no other site.
 - **Remote code:** No, I am not using remote code. (All JavaScript is in the package. The only remote request is an image, the donation QR, loaded when the user opens the Support box.)
