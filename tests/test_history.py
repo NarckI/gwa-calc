@@ -40,11 +40,16 @@ def check(page, name, source=None):
     button = page.locator('[data-a=loadall]').first
     button.click()
     page.wait_for_function("!sessionStorage['gwa-calc-portal-v2:scan']")
-    assert page.input_value('#ddlSemester') == ''
-    page.select_option('#ddlSemester', '12024')
+    assert page.input_value('#ddlSemester') == '12024'
     panel = page.locator('#ctu-gwa-panel')
     panel.get_by_text('2 of 2 semesters loaded', exact=False).first.wait_for()
     assert panel.locator('.cum .huge').inner_text() == '1.75', panel.locator('.cum').inner_text()
+    page.reload()
+    if source:
+        page.evaluate(source)
+    page.select_option('#ddlSemester', '12024')
+    panel.get_by_text('2 of 2 semesters loaded', exact=False).first.wait_for()
+    assert panel.locator('.cum .huge').inner_text() == '1.75'
     page.evaluate("picker.value='22024'; GridView1.rows[1].cells[5].innerText='4.00'")
     page.wait_for_timeout(450)
     page.evaluate("show('student-beta')")

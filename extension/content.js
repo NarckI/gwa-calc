@@ -221,6 +221,8 @@
     const rows = data.rows, term = gridTerm || data.term;
     if (!waitGrid && rows.length && grid !== forgotten) {
       db.terms[term.id] = { name: term.name, rows, saved: new Date().toISOString().slice(0, 10) };
+      // A blank selector hides account history. Return to the first verified term instead.
+      if (scan && !scan.back && acct) scan.back = term.id;
       save();
     }
     place();
@@ -335,7 +337,7 @@
       const id = L.queue.shift(), name = (semesterOptions().find((o) => o.id === id) || {}).name || id;
       L.done++; L.expect = id; L.msg = 'Loading ' + L.done + ' of ' + L.total + ': ' + name + '…';
       if (!pick(id)) { L.skipped = (L.skipped || 0) + 1; step(true); }
-    } else if (!L.restoring && currentTerm() !== L.back) {
+    } else if (!L.restoring && L.back && currentTerm() !== L.back) {
       L.msg = 'Done. Going back to where you were…'; const back = L.back; L.restoring = true; L.expect = back;
       if (!pick(back)) finishLoadAll('All semesters loaded.');
     } else finishLoadAll(L.skipped ? 'Done, but ' + L.skipped + ' semester(s) didn\'t load. Pick them in the dropdown by hand.' : 'All semesters loaded.');
