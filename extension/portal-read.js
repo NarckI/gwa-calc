@@ -39,7 +39,7 @@
   // NSTP doesn't (P.INCLUDE). Anything else always counts.
   P.kind = (code, desc) => {
     const s = P.clean(code) + ' ' + P.clean(desc);
-    if (/\b(NSTP|CWTS|LTS|ROTC)\b|NATIONAL SERVICE TRAINING/i.test(s)) return 'nstp';
+    if (/\b(NSTP|CWTS|LTS|ROTC)(?=\b|\d)|NATIONAL SERVICE TRAINING|CIVIC WELFARE TRAINING|LITERACY TRAINING SERVICE|RESERVE OFFICERS['’]? TRAINING/i.test(s)) return 'nstp';
     if (/\bPATHFIT\b/i.test(s)) return 'pathfit';
     if (/^PE\s*\d|PHYSICAL EDUCATION/i.test(s)) return 'pe';
     return '';

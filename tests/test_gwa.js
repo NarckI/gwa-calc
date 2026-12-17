@@ -26,6 +26,27 @@ eq('inc blocks', hon(1.1, 1.25, { issues: [{ kind: 'block', code: 'INC' }] }).aw
 eq('us4 summa', G.honors({ gwa: 3.85, worst: 3, failed: 0, issues: [] }, G.HONORS.us4, U).award, 'Summa cum laude');
 eq('us4 below min', G.honors({ gwa: 3.7, worst: 1.5, failed: 0, issues: [] }, G.HONORS.us4, U).award, null);
 eq('us4 fail', G.compute([{ units: 3, grade: '0' }, { units: 3, grade: '4' }], U).failed, 1);
+// CTU 2024
+const dean = (...rows) => G.ctuDean(rows, H);
+const load = { name: 'Major', units: 18, grade: 1.75 };
+const short = { ...load, units: 16 };
+eq('18 units at cutoff', dean(load).ok, true);
+eq('17 units', dean({ ...load, units: 17 }).ok, false);
+eq('unposted units', dean(short, { units: 2, grade: '' }).ok, false);
+eq('failed units', dean(short, { units: 2, grade: 5 }).units, 16);
+eq('PATHFIT independent of GWA switches', dean(short, { name: 'PATHFIT', exclude: true, units: 2, grade: 1 }).ok, true);
+for (const name of ['NSTP1', 'CWTS 2', 'ROTC-1', 'LTS', 'Civic Welfare Training Service']) {
+  const result = dean(short, { name, units: 3, grade: 1 });
+  eq(name, [result.gwa, result.units, result.ok], [1.75, 16, false]);
+}
+const nstp = { name: 'NSTP', units: 3, exclude: true, grade: 2.75 };
+eq('all-course limit', dean(load, nstp).ok, false);
+eq('2.50 accepted', dean(load, { ...nstp, grade: 2.5 }).ok, true);
+eq('Latin all-course limit', G.honors(G.compute([load, nstp], P), H, P).award, null);
+eq('student favorable tie', hon(1.4505, 2.5).award, 'Magna cum laude');
+eq('above tie', hon(1.45051, 2.5).award, 'Cum laude');
+eq('above Dean cutoff', dean({ ...load, grade: 1.751 }).ok, false);
+eq('no academic grades', dean(nstp).ok, false);
 // dean's list
 eq('dean ok', G.deansList({ gwa: 1.6, worst: 2.25, failed: 0, issues: [] }, H, P).ok, true);
 eq('dean no', G.deansList({ gwa: 1.8, worst: 2.25, failed: 0, issues: [] }, H, P).ok, false);

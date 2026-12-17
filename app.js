@@ -23,7 +23,7 @@
     const [d, mode] = (st.rounding || '').split('|');
     return d ? G.round(x, Number(d), mode).toFixed(Number(d)) : x.toFixed(4);
   }
-  const gwaFor = (x) => { const [d, mode] = (st.rounding || '').split('|'); return d ? G.round(x, Number(d), mode) : x; };
+  const gwaFor = (x) => { if (rules().ctu) return G.ctuAverage(x); const [d, mode] = (st.rounding || '').split('|'); return d ? G.round(x, Number(d), mode) : x; };
   let toastT;
   function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2500); }
 
@@ -53,10 +53,11 @@
         tr.title = g.error ? 'Grade ' + g.error : g.code ? G.SPECIAL[g.code].label + ' (not counted)' : '';
         tr.classList.toggle('excluded', !!s.exclude);
       });
-      const dl = G.deansList(Object.assign({}, res, { gwa: gwaFor(res.gwa) }), R, S);
+      const dl = R.ctu ? G.ctuDean(t.subjects, R) : G.deansList(Object.assign({}, res, { gwa: gwaFor(res.gwa) }), R, S);
       $('[data-foot="' + ti + '"]').innerHTML = isFinite(res.gwa)
         ? '<span class="muted">' + res.units + ' units</span> <span class="gwa">GWA ' + show(res.gwa) + '</span> ' +
-          '<span class="pill ' + (dl.ok ? 'ok">Dean\'s list ✓' : 'no" title="' + esc(dl.why.join('; ')) + '">Not Dean\'s list') + '</span>'
+          (R.ctu ? '<span class="muted">Dean’s List GPA ' + (isFinite(dl.gwa) ? dl.gwa.toFixed(3) : '–') + '</span> ' : '') +
+          '<span class="pill ' + (dl.ok ? 'ok">Dean’s List estimate ✓' : 'no">Dean’s List · ' + esc(dl.why.join(', '))) + '</span>'
         : '<span class="muted">Enter grades to see the GWA</span>';
     });
     renderSummary(); renderTarget(); save();
@@ -72,7 +73,7 @@
     const levels = [['Summa cum laude', R.summa], ['Magna cum laude', R.magna], ['Cum laude', R.cum]];
     $('#summary').innerHTML = '<div class="muted small">Cumulative GWA' + (st.terms.length > 1 ? ' (' + terms.length + ' semester' + (terms.length === 1 ? '' : 's') + ')' : '') + '</div>' +
       '<div class="big">' + show(res.gwa) + '</div><div class="muted small">' + res.units + ' units counted' + (res.n ? ' · ' + res.n + ' subjects' : '') + '</div>' +
-      (isFinite(res.gwa) ? '<div class="award">' + (h.award ? '<b>On track for ' + h.award + '</b>' : h.byGwa ? '<b>GWA is in the ' + h.byGwa + ' range</b>, but:' : '<b>Not in the Latin honors range yet</b>') +
+      (isFinite(res.gwa) ? '<div class="award">' + (h.award ? '<b>Estimated range · ' + h.award + '</b>' : h.byGwa ? '<b>GWA is in the ' + h.byGwa + ' range</b>, but:' : '<b>Not in the Latin honors range yet</b>') +
         (h.why.length ? '<ul>' + h.why.map((w) => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '') + '</div>' : '') +
       '<table class="ladder">' + levels.map(([n, v]) => '<tr class="' + (h.byGwa === n ? 'on' : '') + '"><td>' + n + '</td><td style="text-align:right">' + (S.lower ? v.toFixed(2) + ' or better' : v + ' and up') + '</td></tr>').join('') + '</table>' +
       (isFinite(res.gwa) ? '<div class="row" style="margin:12px 0 0"><button class="btn sm" id="copySum">Copy summary</button><button class="btn sm" onclick="print()">Print / PDF</button></div>' : '');
@@ -81,7 +82,7 @@
     const S = scale();
     const lines = st.terms.map((t) => { const r = G.compute(t.subjects, S); return t.name + ': ' + show(r.gwa) + ' (' + r.units + ' units)'; });
     const all = G.compute(allSubjects(), S), h = G.honors(Object.assign({}, all, { gwa: gwaFor(all.gwa) }), rules(), S);
-    return lines.join('\n') + '\nCumulative GWA: ' + show(all.gwa) + ' (' + all.units + ' units)' + (h.award ? '\nOn track for ' + h.award : '');
+    return lines.join('\n') + '\nCumulative GWA: ' + show(all.gwa) + ' (' + all.units + ' units)' + (h.award ? '\nEstimated range · ' + h.award : '');
   }
 
   // ---------- target ----------
@@ -106,10 +107,16 @@
   function renderRules() {
     const R = rules(), S = scale();
     const row = (k, label) => '<label for="r-' + k + '">' + label + '</label><input id="r-' + k + '" data-rule="' + k + '" inputmode="decimal" value="' + esc(R[k]) + '">';
-    $('#rules').innerHTML = '<h2>Honors rules</h2><p class="muted small" style="margin-top:0">Common examples; change them to your school\'s rules (' + (S.lower ? 'lower is better' : 'higher is better') + ').</p><div class="rules-grid">' +
+    $('#rules').innerHTML = '<h2>Honors rules</h2>' +
+      (st.scale === 'ph5' ? '<label><input type="checkbox" id="ctu" ' + (R.ctu ? 'checked' : '') + '> Apply CTU 2024 eligibility checks</label>' : '') +
+      (R.ctu ? '<p class="muted small"><a href="https://fliphtml5.com/lvtpu/flnw/CTU_Student_Handbook/" target="_blank" rel="noopener noreferrer">CTU Student Handbook 2024</a> · Honors checks use three decimals with ties favoring students. ' +
+        'Dean’s List requires a regular load, at least 18 completed academic units and no serious offenses. Only NSTP and its components are omitted from that average. ' +
+        'All course grades count toward the grade limit. ' +
+        'Latin honors also require graduation, 75% residency credit, INC resolution within one academic year and no academic dishonesty finding. ' +
+        'Edit cutoffs below or reset to handbook defaults.</p>' : '<p class="muted small" style="margin-top:0">Common examples; change them to your school\'s rules (' + (S.lower ? 'lower is better' : 'higher is better') + ').</p>') + '<div class="rules-grid">' +
       row('summa', 'Summa cum laude, GWA ' + (S.lower ? 'up to' : 'from')) + row('magna', 'Magna cum laude') + row('cum', 'Cum laude') +
       row('minGrade', 'Lowest allowed grade in any subject') + row('dean', 'Dean\'s list, semester GWA') + row('deanMin', 'Dean\'s list, lowest grade') +
-      '</div><div class="row" style="margin:10px 0 0"><button class="btn sm" id="resetRules">Reset to examples</button></div>';
+      '</div><div class="row" style="margin:10px 0 0"><button class="btn sm" id="resetRules">Reset to defaults</button></div>';
   }
 
   // ---------- site details and links ----------
@@ -167,7 +174,8 @@
   });
   document.addEventListener('change', (e) => {
     const t = e.target;
-    if (t.id === 'scale') { st.scale = t.value; renderRules(); renderTerms(); if (allSubjects().some((x) => x.grade !== '')) toast('Grades stay as typed: change them to the new scale'); }
+    if (t.id === 'ctu') { rules().ctu = t.checked; renderRules(); refresh(); }
+    else if (t.id === 'scale') { st.scale = t.value; renderRules(); renderTerms(); if (allSubjects().some((x) => x.grade !== '')) toast('Grades stay as typed: change them to the new scale'); }
     else if (t.id === 'rounding') { st.rounding = t.value; refresh(); }
   });
   document.addEventListener('keydown', (e) => { // Enter in the last grade box adds a row
@@ -196,6 +204,9 @@
 
   $('#scale').innerHTML = Object.entries(G.SCALES).map(([k, s]) => '<option value="' + k + '">' + esc(s.name) + '</option>').join('');
   $('#scale').value = st.scale; $('#rounding').value = st.rounding;
+  // Preserve pre-handbook custom presets on upgrade.
+  const saved = st.rules.ph5;
+  if (saved && saved.ctu == null && Object.keys(saved).some(k => saved[k] !== G.HONORS.ph5[k])) saved.ctu = false;
   Object.keys(G.HONORS).forEach((k) => { st.rules[k] = Object.assign({}, G.HONORS[k], st.rules[k] || {}); });
   renderSiteDetails(); renderRules(); renderTerms();
 })();

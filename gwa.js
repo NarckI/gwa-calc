@@ -11,7 +11,7 @@
   };
   // Starting points only: every school sets its own rules, so the page lets the user edit them.
   G.HONORS = {
-    ph5: { summa: 1.20, magna: 1.45, cum: 1.75, minGrade: 2.50, dean: 1.75, deanMin: 2.50 },
+    ph5: { ctu: true, summa: 1.20, magna: 1.45, cum: 1.75, minGrade: 2.50, dean: 1.75, deanMin: 2.50 },
     us4: { summa: 3.80, magna: 3.60, cum: 3.40, minGrade: 2.00, dean: 3.40, deanMin: 2.00 },
     pct: { summa: 96, magna: 93, cum: 90, minGrade: 85, dean: 90, deanMin: 85 },
   };
@@ -43,6 +43,7 @@
   // Failed numeric grades (e.g. 5.00) count, like on a transcript.
   G.compute = (subjects, scale) => {
     let wsum = 0, units = 0, worst = null, failed = 0;
+    let worstAll = null, completed = 0;
     const issues = [];
     const counted = [];
     subjects.forEach((s, i) => {
@@ -58,11 +59,13 @@
       }
       if (!(u > 0)) { issues.push({ i, kind: 'error', text: 'units missing' }); return; }
       if (G.better(scale.pass, g.value, scale)) failed++;
+      if (worstAll === null || G.better(worstAll, g.value, scale)) worstAll = g.value;
       if (s.exclude) return;
+      if (G.atLeast(g.value, scale.pass, scale)) completed += u;
       wsum += g.value * u; units += u; counted.push(g.value);
       if (worst === null || G.better(worst, g.value, scale)) worst = g.value;
     });
-    return { gwa: units ? wsum / units : NaN, units, wsum, worst, failed, issues, n: counted.length };
+    return { gwa: units ? wsum / units : NaN, units, completed, wsum, worst, worstAll, failed, issues, n: counted.length };
   };
 
   G.round = (x, d, mode) => {
@@ -71,26 +74,46 @@
     return (mode === 'truncate' ? Math.trunc(y + 1e-9) : Math.round(y + 1e-9)) / f;
   };
 
+  // CTU Student Handbook 2024, pp. 42–44. Estimate at the published
+  // three-decimal precision, resolving exact half steps in the student's favor.
+  G.ctuAverage = (x) => Math.ceil(x * 1000 - 0.5 - 1e-9) / 1000;
+  G.isNstp = (name) => /\b(?:NSTP|CWTS|LTS|ROTC)(?=\b|\d)|national service training|civic welfare training|literacy training service|reserve officers['’]? training/i.test(name);
+  G.ctuDean = (subjects, rules) => {
+    const academic = subjects.map(s => ({ ...s, exclude: s.nstp || G.isNstp(s.name) }));
+    const res = G.compute(academic, G.SCALES.ph5);
+    const gwa = G.ctuAverage(res.gwa);
+    const check = G.deansList({ ...res, gwa }, rules, G.SCALES.ph5);
+    const why = check.why;
+    if (!isFinite(gwa)) why.push('no academic grades yet');
+    if (res.completed < 18) why.push(res.completed + ' of 18 academic units completed');
+    if (res.issues.some(x => x.kind === 'error')) why.push('check grades and units');
+    return { ok: !why.length, why, gwa, units: res.completed };
+  };
+
   // Latin honors for the whole program. rules from G.HONORS (edited by the user).
   G.honors = (res, rules, scale) => {
+    const worst = rules.ctu ? res.worstAll ?? res.worst : res.worst;
     const why = [];
     if (!isFinite(res.gwa)) return { award: null, why: ['No grades yet.'] };
     const blocked = res.issues.filter((x) => x.kind === 'block');
-    if (blocked.length) why.push('Has ' + [...new Set(blocked.map((x) => x.code))].join(', ') + ' (most schools require none).');
+    if (rules.ctu && res.issues.some(x => x.kind === 'error')) why.push('Check invalid grades or missing units.');
+    if (rules.ctu && blocked.length) why.push('Review ' + [...new Set(blocked.map(x => x.code))].join(', ') + ' with the registrar.' + (blocked.some(x => x.code === 'INC') ? ' Resolve INC within one academic year.' : ''));
+    else if (blocked.length) why.push('Has ' + [...new Set(blocked.map((x) => x.code))].join(', ') + ' (most schools require none).');
     if (res.failed) why.push('Has ' + res.failed + ' failing grade' + (res.failed > 1 ? 's' : '') + '.');
-    if (res.worst !== null && rules.minGrade !== '' && rules.minGrade != null && G.better(rules.minGrade, res.worst, scale))
-      why.push('Lowest grade ' + res.worst + ' is below the required ' + rules.minGrade + '.');
-    const g = res.gwa;
+    if (worst !== null && rules.minGrade !== '' && rules.minGrade != null && G.better(rules.minGrade, worst, scale))
+      why.push('Lowest grade ' + worst + ' is below the required ' + rules.minGrade + '.');
+    const g = rules.ctu ? G.ctuAverage(res.gwa) : res.gwa;
     const level = G.atLeast(g, rules.summa, scale) ? 'Summa cum laude' : G.atLeast(g, rules.magna, scale) ? 'Magna cum laude' : G.atLeast(g, rules.cum, scale) ? 'Cum laude' : null;
     return { award: why.length ? null : level, byGwa: level, why };
   };
 
   G.deansList = (res, rules, scale) => {
     if (!isFinite(res.gwa)) return { ok: false, why: [] };
+    const worst = rules.ctu ? res.worstAll ?? res.worst : res.worst;
     const why = [];
-    if (res.issues.some((x) => x.kind === 'block')) why.push('has INC/DRP/F');
+    if (res.issues.some((x) => x.kind === 'block')) why.push('review ' + [...new Set(res.issues.filter(x => x.kind === 'block').map(x => x.code))].join(', '));
     if (res.failed) why.push('has a failing grade');
-    if (res.worst !== null && G.better(rules.deanMin, res.worst, scale)) why.push('a grade is below ' + rules.deanMin);
+    if (worst !== null && G.better(rules.deanMin, worst, scale)) why.push('a grade is below ' + rules.deanMin);
     if (!G.atLeast(res.gwa, rules.dean, scale)) why.push('GWA is not ' + (scale.lower ? rules.dean + ' or better' : 'at least ' + rules.dean));
     return { ok: !why.length, why };
   };
@@ -135,7 +158,7 @@
       if (code && nums.length === 2) { /* a code after two numbers is unusual; keep the numbers */ }
       const name = tokens.slice(0, nameEnd).join(' ').trim();
       if (!name && grade === '') return;
-      out.push({ name: name || 'Subject', units: units === '' ? '' : units, grade: String(grade), exclude: /^(NSTP|CWTS|LTS|ROTC)\b/i.test(name) });
+      out.push({ name: name || 'Subject', units: units === '' ? '' : units, grade: String(grade), exclude: G.isNstp(name) });
     });
     return out;
   };

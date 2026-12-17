@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Unofficial GWA Calculator for CTU Students
 // @namespace    gwa-calc
-// @version      0.1.0
+// @version      0.2.0
 // @description  Unofficial, not made by CTU. Semester and cumulative GWA, Dean's list and Latin honors check on the CTU grade portal. Works offline; sends nothing anywhere.
 // @match        *://*.ctu.edu.ph/*
 // @grant        none
@@ -24,7 +24,7 @@
   };
   // Starting points only: every school sets its own rules, so the page lets the user edit them.
   G.HONORS = {
-    ph5: { summa: 1.20, magna: 1.45, cum: 1.75, minGrade: 2.50, dean: 1.75, deanMin: 2.50 },
+    ph5: { ctu: true, summa: 1.20, magna: 1.45, cum: 1.75, minGrade: 2.50, dean: 1.75, deanMin: 2.50 },
     us4: { summa: 3.80, magna: 3.60, cum: 3.40, minGrade: 2.00, dean: 3.40, deanMin: 2.00 },
     pct: { summa: 96, magna: 93, cum: 90, minGrade: 85, dean: 90, deanMin: 85 },
   };
@@ -56,6 +56,7 @@
   // Failed numeric grades (e.g. 5.00) count, like on a transcript.
   G.compute = (subjects, scale) => {
     let wsum = 0, units = 0, worst = null, failed = 0;
+    let worstAll = null, completed = 0;
     const issues = [];
     const counted = [];
     subjects.forEach((s, i) => {
@@ -71,11 +72,13 @@
       }
       if (!(u > 0)) { issues.push({ i, kind: 'error', text: 'units missing' }); return; }
       if (G.better(scale.pass, g.value, scale)) failed++;
+      if (worstAll === null || G.better(worstAll, g.value, scale)) worstAll = g.value;
       if (s.exclude) return;
+      if (G.atLeast(g.value, scale.pass, scale)) completed += u;
       wsum += g.value * u; units += u; counted.push(g.value);
       if (worst === null || G.better(worst, g.value, scale)) worst = g.value;
     });
-    return { gwa: units ? wsum / units : NaN, units, wsum, worst, failed, issues, n: counted.length };
+    return { gwa: units ? wsum / units : NaN, units, completed, wsum, worst, worstAll, failed, issues, n: counted.length };
   };
 
   G.round = (x, d, mode) => {
@@ -84,26 +87,46 @@
     return (mode === 'truncate' ? Math.trunc(y + 1e-9) : Math.round(y + 1e-9)) / f;
   };
 
+  // CTU Student Handbook 2024, pp. 42\u201344. Estimate at the published
+  // three-decimal precision, resolving exact half steps in the student's favor.
+  G.ctuAverage = (x) => Math.ceil(x * 1000 - 0.5 - 1e-9) / 1000;
+  G.isNstp = (name) => /\b(?:NSTP|CWTS|LTS|ROTC)(?=\b|\d)|national service training|civic welfare training|literacy training service|reserve officers['\u2019]? training/i.test(name);
+  G.ctuDean = (subjects, rules) => {
+    const academic = subjects.map(s => ({ ...s, exclude: s.nstp || G.isNstp(s.name) }));
+    const res = G.compute(academic, G.SCALES.ph5);
+    const gwa = G.ctuAverage(res.gwa);
+    const check = G.deansList({ ...res, gwa }, rules, G.SCALES.ph5);
+    const why = check.why;
+    if (!isFinite(gwa)) why.push('no academic grades yet');
+    if (res.completed < 18) why.push(res.completed + ' of 18 academic units completed');
+    if (res.issues.some(x => x.kind === 'error')) why.push('check grades and units');
+    return { ok: !why.length, why, gwa, units: res.completed };
+  };
+
   // Latin honors for the whole program. rules from G.HONORS (edited by the user).
   G.honors = (res, rules, scale) => {
+    const worst = rules.ctu ? res.worstAll ?? res.worst : res.worst;
     const why = [];
     if (!isFinite(res.gwa)) return { award: null, why: ['No grades yet.'] };
     const blocked = res.issues.filter((x) => x.kind === 'block');
-    if (blocked.length) why.push('Has ' + [...new Set(blocked.map((x) => x.code))].join(', ') + ' (most schools require none).');
+    if (rules.ctu && res.issues.some(x => x.kind === 'error')) why.push('Check invalid grades or missing units.');
+    if (rules.ctu && blocked.length) why.push('Review ' + [...new Set(blocked.map(x => x.code))].join(', ') + ' with the registrar.' + (blocked.some(x => x.code === 'INC') ? ' Resolve INC within one academic year.' : ''));
+    else if (blocked.length) why.push('Has ' + [...new Set(blocked.map((x) => x.code))].join(', ') + ' (most schools require none).');
     if (res.failed) why.push('Has ' + res.failed + ' failing grade' + (res.failed > 1 ? 's' : '') + '.');
-    if (res.worst !== null && rules.minGrade !== '' && rules.minGrade != null && G.better(rules.minGrade, res.worst, scale))
-      why.push('Lowest grade ' + res.worst + ' is below the required ' + rules.minGrade + '.');
-    const g = res.gwa;
+    if (worst !== null && rules.minGrade !== '' && rules.minGrade != null && G.better(rules.minGrade, worst, scale))
+      why.push('Lowest grade ' + worst + ' is below the required ' + rules.minGrade + '.');
+    const g = rules.ctu ? G.ctuAverage(res.gwa) : res.gwa;
     const level = G.atLeast(g, rules.summa, scale) ? 'Summa cum laude' : G.atLeast(g, rules.magna, scale) ? 'Magna cum laude' : G.atLeast(g, rules.cum, scale) ? 'Cum laude' : null;
     return { award: why.length ? null : level, byGwa: level, why };
   };
 
   G.deansList = (res, rules, scale) => {
     if (!isFinite(res.gwa)) return { ok: false, why: [] };
+    const worst = rules.ctu ? res.worstAll ?? res.worst : res.worst;
     const why = [];
-    if (res.issues.some((x) => x.kind === 'block')) why.push('has INC/DRP/F');
+    if (res.issues.some((x) => x.kind === 'block')) why.push('review ' + [...new Set(res.issues.filter(x => x.kind === 'block').map(x => x.code))].join(', '));
     if (res.failed) why.push('has a failing grade');
-    if (res.worst !== null && G.better(rules.deanMin, res.worst, scale)) why.push('a grade is below ' + rules.deanMin);
+    if (worst !== null && G.better(rules.deanMin, worst, scale)) why.push('a grade is below ' + rules.deanMin);
     if (!G.atLeast(res.gwa, rules.dean, scale)) why.push('GWA is not ' + (scale.lower ? rules.dean + ' or better' : 'at least ' + rules.dean));
     return { ok: !why.length, why };
   };
@@ -148,7 +171,7 @@
       if (code && nums.length === 2) { /* a code after two numbers is unusual; keep the numbers */ }
       const name = tokens.slice(0, nameEnd).join(' ').trim();
       if (!name && grade === '') return;
-      out.push({ name: name || 'Subject', units: units === '' ? '' : units, grade: String(grade), exclude: /^(NSTP|CWTS|LTS|ROTC)\b/i.test(name) });
+      out.push({ name: name || 'Subject', units: units === '' ? '' : units, grade: String(grade), exclude: G.isNstp(name) });
     });
     return out;
   };
@@ -200,7 +223,7 @@
   // NSTP doesn't (P.INCLUDE). Anything else always counts.
   P.kind = (code, desc) => {
     const s = P.clean(code) + ' ' + P.clean(desc);
-    if (/\b(NSTP|CWTS|LTS|ROTC)\b|NATIONAL SERVICE TRAINING/i.test(s)) return 'nstp';
+    if (/\b(NSTP|CWTS|LTS|ROTC)(?=\b|\d)|NATIONAL SERVICE TRAINING|CIVIC WELFARE TRAINING|LITERACY TRAINING SERVICE|RESERVE OFFICERS['\u2019]? TRAINING/i.test(s)) return 'nstp';
     if (/\bPATHFIT\b/i.test(s)) return 'pathfit';
     if (/^PE\s*\d|PHYSICAL EDUCATION/i.test(s)) return 'pe';
     return '';
@@ -267,7 +290,7 @@
   const fmt = (x, d) => (isFinite(x) ? x.toFixed(d) : '\u2013');
   const kindOf = (r) => P.kind(r.code, r.desc);
   const counts = (r) => { const k = kindOf(r); return k ? !!db.include[k] : true; };
-  const subjects = (rows) => rows.map((r) => ({ name: r.code, units: r.units, grade: r.state === 'graded' ? r.grade : '', exclude: !counts(r) }));
+  const subjects = (rows) => rows.map((r) => ({ name: r.code, nstp: kindOf(r) === 'nstp', units: r.units, grade: r.state === 'graded' ? r.grade : '', exclude: !counts(r) }));
   const LABEL = { pe: 'Count PE', pathfit: 'Count PATHFIT', nstp: 'Count NSTP' };
   const SHORT = { pe: 'PE', pathfit: 'PATHFIT', nstp: 'NSTP' };
   const STATE = { locked: '\ud83d\udd12 locked', pending: 'not posted', unknown: '?' };
@@ -380,7 +403,7 @@
       return;
     }
     const res = G.compute(subjects(rows), S);
-    const dl = G.deansList(res, R, S);
+    const dl = G.ctuDean(subjects(rows), R);
     const locked = rows.filter((r) => r.state === 'locked').length, pending = rows.filter((r) => r.state === 'pending').length;
     const other = rows.filter((r) => r.state === 'unknown').length;
 
@@ -395,12 +418,13 @@
       '<button class="b" data-a="copy">Copy for gwa-calc</button><button class="b" data-a="hide">Hide</button></div>' +
       '<div class="cards"><div class="card"><div class="k">Semester GWA \u00b7 this semester</div><div class="huge sem">' + fmt(res.gwa, 2) + '</div>' +
         '<div class="s">' + (isFinite(res.gwa) ? 'exact ' + fmt(res.gwa, 4) + ' \u00b7 ' : '') + res.units + ' units counted</div>' +
-        (isFinite(res.gwa) ? '<div class="line">Dean\'s list (example rules): ' + (dl.ok ? '<span class="ok">Qualifies' + (locked || pending ? ' so far' : '') + '</span>' : '<span class="no">No: ' + esc(dl.why.join(', ')) + '</span>') + '</div>' : '') +
+        (isFinite(res.gwa) ? '<div class="line">Dean\u2019s List estimate \u00b7 GPA ' + fmt(dl.gwa, 3) + ' \u00b7 ' +
+          (dl.ok ? '<span class="ok">Meets grade and unit checks so far</span>' : '<span class="no">' + esc(dl.why.join(', ')) + '</span>') + '</div>' : '') +
       '</div>' + cumCard(cum, ids, opts, pr) + '</div>' +
       semTiles(ids, opts, term.id) +
       (locked || pending || other ? '<div class="warn"><b>Not counted yet (' + (locked + pending + other) + '):</b> this semester\'s GWA is partial.' + missList(rows) + '</div>' : '') +
       '<div class="sw">' + ['pe', 'pathfit', 'nstp'].filter((k) => rows.concat(allRows).some((r) => kindOf(r) === k)).map((k) => '<label><input type="checkbox" data-k="' + k + '"' + (db.include[k] ? ' checked' : '') + '> ' + LABEL[k] + '</label>').join('') +
-        '<span class="s">Not sure if your program counts PE or PATHFIT? Check the student handbook.</span></div>' +
+        '<span class="s">Switches affect GWA and Latin honors estimates only.</span></div>' +
       '<table><thead><tr><th>Subject</th><th class="n">Units</th><th class="n">Grade</th><th>Count</th></tr></thead><tbody>' +
       rows.map((r) => '<tr class="' + (counts(r) && r.state === 'graded' ? '' : 'off') + '"><td>' + esc(r.code) + (r.note ? ' <span class="s">(' + esc(r.note) + ')</span>' : '') + '</td>' +
         '<td class="n">' + esc(r.units) + '</td><td class="n">' + esc(r.state === 'graded' ? r.grade : STATE[r.state]) + '</td>' +
@@ -408,7 +432,11 @@
       '</tbody></table>' +
       priorBox(opts) +
       '<div class="foot"><b>Unofficial: not made by, endorsed by or connected to Cebu Technological University.</b> This box is added by a browser add-on, not by the portal; your official grades are the ones in the portal and your registrar records. It reads only the grades shown on this page; nothing is sent anywhere. ' +
-        'Dean\'s list and honors use example cutoffs (Dean\'s list ' + R.dean + ', no grade below ' + R.deanMin + '; cum laude ' + R.cum + ', magna ' + R.magna + ', summa ' + R.summa + '): check the CTU student handbook. Change rules or plan target grades in gwa-calc.</div>' +
+        '<a href="https://fliphtml5.com/lvtpu/flnw/CTU_Student_Handbook/" target="_blank" rel="noopener noreferrer">CTU Student Handbook 2024</a> \u00b7 Honors checks use three decimals with ties favoring students. ' +
+        'Dean\u2019s List requires a regular load, at least 18 completed academic units and no serious offenses. Only NSTP and its components are omitted from that average. ' +
+        'All course grades count toward the grade limit. ' +
+        'Latin honors also require graduation, 75% residency credit, INC resolution within one academic year and no academic dishonesty finding. ' +
+        'Dean\u2019s List GPA \u2264 1.750. Grades must be 2.50 or better.</div>' +
       '</div>';
   }
 
