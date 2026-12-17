@@ -13,6 +13,14 @@ A free general weighted average (GWA) calculator and Latin honors checker for Fi
 
 Everything stays in the browser (local storage). No build step, no libraries, no server.
 
+## Screenshots
+
+![GWA calculator with an example: semester GWA, Dean's list and Latin honors check](screenshots/calculator.png)
+
+The CTU grade portal add-on (made-up data):
+
+![Add-on panel on the CTU grade portal](store/screenshot-1-current-semester.png)
+
 ## CTU grade portal add-on
 
 `extension/` is an unofficial browser extension (Chrome/Edge/Firefox, Manifest V3) that shows the semester and
