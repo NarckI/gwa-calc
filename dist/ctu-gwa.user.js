@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Unofficial GWA Calculator for CTU Students
 // @namespace    gwa-calc
-// @version      0.3.0
+// @version      0.3.1
 // @description  Unofficial, not made by CTU. Semester and cumulative GWA, Dean's list and Latin honors check on the CTU grade portal. Works offline; sends nothing anywhere.
 // @match        https://gradeportal.ctu.edu.ph/*
 // @grant        none
@@ -292,6 +292,71 @@
     const ids = new Set(links.map(a => a.dataset.idno?.trim()));
     return ids.size === 1 ? [...ids][0] || null : null;
   }
+  // Completed terms can have plain instructor names and no student ID.
+  const linkKey = KEY + 'tab-profile', pendingKey = KEY + 'pending';
+  function profile() {
+    const card = document.querySelector('.student-profile-card');
+    const name = P.clean(card?.querySelector('.student-name')?.textContent || '');
+    const course = P.clean(card?.querySelector('.student-course')?.textContent || '');
+    return name && course ? JSON.stringify([name, course]) : '';
+  }
+  function clearLink() {
+    sessionStorage.removeItem(linkKey);
+    sessionStorage.removeItem(pendingKey);
+  }
+  document.addEventListener('click', e => {
+    if (e.target.closest('#btnLogout')) {
+      clearLink();
+      sessionStorage.removeItem(scanKey);
+    }
+  }, true);
+  function identity() {
+    const id = account(), who = profile();
+    if (!id && (!who || document.querySelector('#GridView1 [data-idno]'))) return null;
+    return JSON.stringify([id, who]);
+  }
+  async function openHistory(identityKey, target) {
+    const [id, who] = JSON.parse(identityKey);
+    const owner = id && await historyKey(id);
+    const fingerprint = who && await historyKey('profile:' + who);
+    if (target !== db) return;
+    if (identity() !== identityKey) return render();
+    if (target.loadAll && fingerprint) {
+      if (target.loadAll.profile && target.loadAll.profile !== fingerprint) {
+        target.loadAll = null;
+        notice = 'Stopped because the student profile changed.';
+      } else target.loadAll.profile = fingerprint;
+    }
+    let key = owner, pending = null;
+    if (fingerprint) {
+      let link = JSON.parse(sessionStorage.getItem(linkKey) || 'null');
+      if (link?.fingerprint !== fingerprint ||
+          (link.owner && (typeof link.owner !== 'string' || !link.owner.startsWith(KEY) ||
+           !/^[a-f0-9]{64}$/.test(link.owner.slice(KEY.length)) || (owner && link.owner !== owner)))) {
+        clearLink();
+        link = {fingerprint};
+      }
+      if (owner) link.owner = owner;
+      sessionStorage.setItem(linkKey, JSON.stringify(link));
+      key = link.owner || pendingKey;
+      pending = JSON.parse(sessionStorage.getItem(pendingKey) || 'null');
+    }
+    const record = key === pendingKey ? pending : await load(key);
+    if (target !== db) return;
+    if (identity() !== identityKey) return render();
+    recordKey = key;
+    if (record || pending) {
+      const {terms, include, hidden, prior} = record || pending;
+      Object.assign(db, {terms, include, hidden, prior});
+    }
+    if (pending && owner) {
+      Object.assign(db.terms, pending.terms);
+      if (db.loadAll?.owner === pendingKey) db.loadAll.owner = owner;
+    }
+    if (window.__ctuGwaBookmarklet) db.hidden = false;
+    loading = false;
+    render();
+  }
   const ext = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
 
   const fresh = () => ({ terms: {}, include: {...P.INCLUDE}, hidden: false, prior: { gwa: '', units: '' } });
@@ -307,10 +372,21 @@
       if (loadAll) sessionStorage.setItem(scanKey, JSON.stringify(loadAll));
       else sessionStorage.removeItem(scanKey);
     } catch { notice = 'This tab cannot save loading progress.'; }
-    if (!recordKey || loading || account() !== bound) return;
+    if (!recordKey || loading || identity() !== bound) return;
     const key = recordKey;
-    if (ext) chrome.storage.local.set({[key]: record});
-    else try { localStorage.setItem(key, JSON.stringify(record)); }
+    if (key === pendingKey) {
+      try { sessionStorage.setItem(key, JSON.stringify(record)); }
+      catch { notice = 'Unable to save grades in this tab.'; }
+      return;
+    }
+    const committed = () => {
+      if (key === recordKey && bound === identity() && profile()) sessionStorage.removeItem(pendingKey);
+    };
+    if (ext) chrome.storage.local.set({[key]: record}, () => {
+      if (chrome.runtime.lastError) notice = 'Unable to save history in this browser.';
+      else committed();
+    });
+    else try { localStorage.setItem(key, JSON.stringify(record)); committed(); }
     catch { notice = 'Unable to save history in this browser.'; }
   }
 
@@ -408,7 +484,7 @@
   }
   function render() {
     const grid = document.getElementById('GridView1');
-    const acct = grid ? account() : null;
+    const acct = grid ? identity() : null;
     const scan = db.loadAll;
     if (scan && currentTerm() !== scan.expect) {
       return finishLoadAll('Stopped because the account or semester changed.');
@@ -421,18 +497,7 @@
       loading = !!acct;
       if (acct) {
         const target = db;
-        historyKey(acct).then(async key => {
-          const record = await load(key);
-          if (target !== db) return;
-          recordKey = key;
-          if (record) {
-            const {terms, include, hidden, prior} = record;
-            Object.assign(db, {terms, include, hidden, prior});
-          }
-          if (window.__ctuGwaBookmarklet) db.hidden = false;
-          loading = false;
-          render();
-        }).catch(() => {
+        openHistory(acct, target).catch(() => {
           if (target !== db) return;
           loading = false;
           notice = 'Unable to open saved history.';
@@ -454,6 +519,8 @@
       return;
     }
     if (grid && !acct) notice = 'Account unavailable. Current grades only. History is disabled.';
+    if (recordKey === pendingKey) notice = 'Grades saved in this tab until a semester provides your student ID.';
+    else if (notice.startsWith('Grades saved in this tab')) notice = '';
     if (acct && notice.startsWith('Account unavailable')) notice = '';
 
     const data = P.read(document);
@@ -473,7 +540,8 @@
       save();
     }
     place();
-    if (isReady()) scheduleStep();
+    if (isReady() && rows.length && recordKey && grid !== forgotten) scheduleStep();
+    else if (scan && !watchdog) armWatchdog();
     if (db.hidden) {
       root.innerHTML = '<style>' + CSS + '</style><div class="p"><div class="top"><span class="t">GWA calculator</span><span class="tag">Unofficial \u00b7 not made by CTU</span><button class="b" data-a="show">Show</button></div></div>';
       return;
