@@ -11,7 +11,7 @@ and Edge Add-ons. Copy the text from the sections below into the store forms.
 | Store icon 128×128 | `store/store-icon-128.png` (96 px artwork, 16 px padding) | Chrome, Edge (Edge accepts 128×128; 300×300 is only recommended) |
 | Screenshots 1280×800 | `store/screenshot-1-current-semester.png` … `-4-support.png` | all (Chrome takes up to 5, AMO any size) |
 | Small promo tile 440×280 | `store/promo-small-440x280.png` | Chrome, Edge |
-| Privacy policy | `privacy.html` (needs a public URL, see below) | all |
+| Privacy policy | https://narcki.github.io/gwa-calc/privacy.html | all |
 
 The screenshots use **made-up data** (student "Dela Cruz, Juan M.", invented instructors and grades, no
 photos, no CTU logo). Rebuild them with
@@ -19,9 +19,10 @@ photos, no CTU logo). Rebuild them with
 
 ## Privacy policy URL
 
-The stores need a public link to `privacy.html`. The GitHub repo is private, so either:
-- put the gwa-calc site on the VPS (`~/Applications/deploy`) and use `https://<domain>/privacy.html`, or
-- publish the page anywhere public (a public GitHub Pages repo with just that file, or a public gist rendered via a viewer).
+**https://narcki.github.io/gwa-calc/privacy.html**
+
+Served by GitHub Pages from the `master` branch of the public repo (enabled 2026-12-18). Editing `privacy.html`
+and pushing updates the page within a minute or two.
 
 ## Name, summary, category
 
@@ -71,7 +72,7 @@ Free. If it helped you, there's an optional ☕ Support button (GCash/Maya QR or
   device. Chrome counts data as *collected* when it leaves the device, so tick **none** of the data types.
   If a reviewer pushes back, tick "Website content" (the grades table) and keep all three certifications below true.
 - **Certifications (tick all three):** not sold to third parties; not used for unrelated purposes; not used for creditworthiness or lending.
-- **Privacy policy URL:** the public `privacy.html` link.
+- **Privacy policy URL:** https://narcki.github.io/gwa-calc/privacy.html
 
 ## Firefox Add-ons (AMO)
 
