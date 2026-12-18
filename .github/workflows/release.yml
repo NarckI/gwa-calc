@@ -1,11 +1,11 @@
-# Publishes a GitHub release with the add-on ZIP and the userscript whenever a push to main carries
+# Publishes a GitHub release with the add-on ZIP and the userscript whenever a push to master carries
 # an add-on version (extension/manifest.json) that has no release yet. Runs CI first and releases
 # nothing unless it passes. Bump the manifest version, run npm run build, commit, push.
 name: Release
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   workflow_dispatch:
 
 permissions:

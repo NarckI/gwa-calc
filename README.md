@@ -72,7 +72,7 @@ node tests/test_gwa.js
 ```
 
 CI (`.github/workflows/ci.yml`) runs `npm test`, checks that the committed build outputs match a fresh
-`npm run build`, and runs the offline Chromium checks in `tests/test_history.py`. Pushing to main with a new
+`npm run build`, and runs the offline Chromium checks in `tests/test_history.py`. Pushing to master with a new
 version in `extension/manifest.json` publishes a GitHub release with the ZIP and the userscript (`release.yml`).
 
 ## License

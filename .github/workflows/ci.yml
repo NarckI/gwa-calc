@@ -1,12 +1,12 @@
 # Node unit tests, a rebuild check (committed extension/gwa.js, userscript and portal.html must match
 # the sources) and the offline Chromium checks in tests/test_history.py (installed ZIP, userscript,
 # both bookmarklets against a fake portal page; nothing reaches the real CTU portal).
-# Runs on pushes to other branches and on pull requests; release.yml calls it on every push to main.
+# Runs on pushes to other branches and on pull requests; release.yml calls it on every push to master.
 name: CI
 
 on:
   push:
-    branches-ignore: [main]
+    branches-ignore: [master]
   pull_request:
   workflow_call:
   workflow_dispatch:
