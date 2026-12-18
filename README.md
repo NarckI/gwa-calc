@@ -1,5 +1,7 @@
 # GWA Calculator
 
+[![CI](https://github.com/NarckI/gwa-calc/actions/workflows/release.yml/badge.svg)](https://github.com/NarckI/gwa-calc/actions/workflows/release.yml)
+
 A free general weighted average (GWA) calculator and Latin honors checker for Filipino college students.
 
 - Enter or paste grades and units per semester (copy lines straight from the school portal)
@@ -63,6 +65,10 @@ To customize the site name, contact details or links, copy `config.example.js` t
 ```bash
 node tests/test_gwa.js
 ```
+
+CI (`.github/workflows/ci.yml`) runs `npm test`, checks that the committed build outputs match a fresh
+`npm run build`, and runs the offline Chromium checks in `tests/test_history.py`. Pushing to main with a new
+version in `extension/manifest.json` publishes a GitHub release with the ZIP and the userscript (`release.yml`).
 
 ## License
 
