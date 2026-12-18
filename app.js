@@ -199,7 +199,7 @@
     if (b.id === 'addTerm') { st.terms.push(blankTerm(st.terms.length)); renderTerms(); $$('.term').pop().scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     else if (b.id === 'sample') { if (allSubjects().some((s) => s.grade !== '') && !confirm('Replace your grades with the example?')) return; example(); toast('Example loaded'); }
     else if (b.id === 'clearAll') { if (!confirm('Remove all semesters and grades from this browser?')) return; localStorage.removeItem(KEY); location.reload(); }
-    else if (b.id === 'supportBtn' || b.id === 'supportLink') { e.preventDefault(); $('#dlg').innerHTML = supportHtml; $('#dlg').showModal(); }
+    else if (b.id === 'supportLink') { e.preventDefault(); $('#dlg').innerHTML = supportHtml; $('#dlg').showModal(); }
     else if (b.id === 'copySum') { await navigator.clipboard.writeText(summaryText()); toast('Copied'); }
     else if (b.id === 'resetRules') { st.rules[st.scale] = Object.assign({}, G.HONORS[st.scale]); renderRules(); $('#target').dataset.built = ''; refresh(); }
     else if (d.paste !== undefined) pasteDialog(Number(d.paste));
