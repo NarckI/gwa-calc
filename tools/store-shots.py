@@ -1,22 +1,21 @@
 """Store screenshots (1280x800) and the small promo tile (440x280) for the portal add-on.
 
-Builds a scrubbed copy of a saved CTU portal grades page in a temp folder: made-up student name,
-instructors, subjects and grades for five semesters, no photos, no CTU logo, view state blanked.
-No real personal data ends up in the images. Then loads the real extension in Chromium, routes the
-portal URL to that copy (the dropdown's postback returns the chosen semester), runs "Load all
-semesters" and takes the shots into store/.
+Fills tools/mock-portal.html (a mock of the CTU Grade View page with the same structure the add-on
+reads) with a made-up student, instructors, subjects and grades for five semesters. No saved portal
+page and no real personal data is used. Then loads the real extension in Chromium, routes the portal
+URL to the mock (the dropdown's form POST returns the chosen semester), runs "Load all semesters"
+and takes the shots into store/.
 
 Run with a Python that has Playwright (e.g. ~/Applications/web-scraper/.venv/bin/python):
-  python tools/store-shots.py "~/Downloads/Grade View.html"
+  python tools/store-shots.py
 """
-import base64, html, os, re, shutil, sys, tempfile, time, urllib.parse
+import base64, html, os, shutil, tempfile, time, urllib.parse
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 EXT = os.path.join(ROOT, 'extension')
 OUT = os.path.join(ROOT, 'store')
-SRC = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else '~/Downloads/Grade View.html')
-SRC_FILES = os.path.splitext(SRC)[0] + '_files'
+MOCK = os.path.join(ROOT, 'tools', 'mock-portal.html')
 BASE = 'https://gradeportal.ctu.edu.ph/'
 URL = BASE + 'viewgrade'
 
@@ -59,73 +58,41 @@ SEMS = {
 }
 
 
-def build(dst):
-    page = open(SRC, encoding='utf-8').read()
-    files = os.path.join(dst, 'files')
-    os.makedirs(files)
-    for f in os.listdir(SRC_FILES):  # page assets only; no photos
-        p = os.path.join(SRC_FILES, f)
-        if os.path.isfile(p) and not f.lower().endswith('.jpg') and f != '100x100' and 'logo' not in f.lower():
-            shutil.copy(p, files)
-    shutil.copy(os.path.join(SRC_FILES, 'default_user.jpg'), files)
-    page = page.replace('./Grade View_files/', '/files/')
-    # a panel saved along with the page (declarative shadow DOM, holds real grades): drop it whole
-    page = re.sub(r'<div id="ctu-gwa-panel">(?:<template[^>]*>.*?</template>)?</div>', '', page, flags=re.S)
-    assert 'ctu-gwa-panel' not in page
-    page = re.sub(r'/files/[0-9A-F]{40,}\.jpg', '/files/default_user.jpg', page)
-    page = re.sub(r'(name="__(?:VIEWSTATE|EVENTVALIDATION)"[^>]*value=")[^"]*', r'\1', page)
-    page = re.sub(r'REAL STUDENT NAME', 'DELA CRUZ, JUAN M.', page)
-    page = re.sub(r'(class="student-name">)[^<]*', r'\1DELA CRUZ, JUAN M.', page)  # whoever saved the page
-    page = page.replace('</head>', '<style>.fas,.fa,.far{display:none!important}</style></head>', 1)  # icon font not saved
-    page = page.replace('<img src="/files/ctu_logo.PNG" alt="Logo">', '<span style="display:inline-block;width:40px"></span>')
-    # grid template: header row + first data row
-    m = re.search(r'(<table[^>]*id="GridView1".*?<tbody><tr>.*?</tr>)(<tr>.*?</tr>)(.*?</tbody>)', page, re.S)
-    head, row = m.group(1), m.group(2)
+NAMES = {'12024': '1st Semester SY 2024-2025', '22024': '2nd Semester SY 2024-2025', '12025': '1st Semester SY 2025-2026',
+         '22025': '2nd Semester SY 2025-2026', '12026': '1st Semester SY 2026-2027'}
+
+
+def build():
+    """One mock page per semester, keyed by the dropdown value."""
+    tpl = open(MOCK, encoding='utf-8').read()
+    esc = html.escape
     out = {}
     for val, subs in SEMS.items():
-        rows = ''
-        for i, (ins, mis, code, desc, units, grade) in enumerate(subs):
-            # instructor: plain name, or a name inside an appraisal link when the page was saved before evaluation
-            r = re.sub(r'<span>(?:<a[^>]*>)?[^<]*(?:</a>)?</span>', '<span data-idno="DEMO">' + html.escape(ins) + '</span>', row, count=1)
-            r = re.sub(r'<td>CS71\s*</td><td>CC 112L\s*</td><td>[^<]*</td><td>3.00</td>',
-                       '<td>%s</td><td>%s</td><td>%s</td><td>%s</td>' % (mis, code, desc, units), r)
-            # grade cells: rebuilt as posted (or blank) grades, whether the saved page showed grades or locks
-            r = re.sub(r'<span id="GridView1_lblFinal_0"[^>]*>[^<]*</span>',
-                       '<span id="GridView1_lblFinal_%d" title="Final Grade">%s</span>' % (i, grade), r)
-            r = re.sub(r'<span id="GridView1_lblCompletion_0"[^>]*>[^<]*</span>',
-                       '<span id="GridView1_lblCompletion_%d" title="Completion Grade"></span>' % i, r)
-            r = r.replace('ctl00_0', 'ctl00_%d' % i)
-            r = re.sub(r'(<input id="GridView1_ctl00_%d" type="checkbox"[^>]*?)( disabled="disabled">)' % i, r'\1 checked="checked"\2', r)  # evaluated
-            r = re.sub(r'data-(?:id|seccode)="[^"]*"', '', r)
-            r = re.sub(r'data-idno="[^"]*"', 'data-idno="DEMO"', r)
-            r = re.sub(r'data-sysemcode="[^"]*"', 'data-sysemcode="%s"' % val, r)
-            rows += r
-        p = page[:m.start()] + head + rows + '</tbody></table>' + page[m.end():].split('</table>', 1)[1]
-        p = p.replace('<option selected="selected" value="12024">', '<option value="12024">')
-        p = p.replace('<option value="%s">' % val, '<option selected="selected" value="%s">' % val)
-        out[val] = p
-    for p in out.values():
-        for bad in ('REAL STUDENT NAME',):
-            assert bad.lower() not in p.lower(), bad
+        opts = '\n'.join('          <option%s value="%s">%s</option>' % (' selected="selected"' if v == val else '', v, NAMES[v])
+                         for v in sorted(SEMS, key=lambda v: v[1:] + v[0]))
+        rows = '\n'.join(
+            '            <tr><td><span data-idno="DEMO" data-sysemcode="%s">%s</span></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td>'
+            '<td><span id="GridView1_lblFinal_%d" title="Final Grade">%s</span></td>'
+            '<td><span id="GridView1_lblCompletion_%d" title="Completion Grade"></span></td>'
+            '<td><input id="GridView1_ctl00_%d" type="checkbox" checked="checked" disabled="disabled"></td></tr>'
+            % (val, esc(ins), mis, esc(code), esc(desc), units, i, grade, i, i)
+            for i, (ins, mis, code, desc, units, grade) in enumerate(subs))
+        out[val] = (tpl.replace('{{STUDENT}}', 'DELA CRUZ, JUAN M.').replace('{{COURSE}}', 'BSIS')
+                    .replace('{{EVALS}}', str(sum(map(len, SEMS.values())))).replace('{{OPTIONS}}', opts).replace('{{ROWS}}', rows))
     return out
 
 
 def main():
     tmp = tempfile.mkdtemp(prefix='gwa-shots-')
-    pages = build(tmp)
+    pages = build()
     os.makedirs(OUT, exist_ok=True)
     state = {'first': '12026'}
 
     def route(r):
         req = r.request
         u = urllib.parse.urlparse(req.url)
-        if u.netloc == 'raw.githubusercontent.com' and u.path.endswith('gcash-qr.png'):
-            return r.continue_()  # the public QR shown in the Support box
         if u.netloc != 'gradeportal.ctu.edu.ph':
             return r.abort()
-        if u.path.startswith('/files/'):
-            f = os.path.join(tmp, 'files', urllib.parse.unquote(u.path[7:]))
-            return r.fulfill(path=f) if os.path.isfile(f) else r.fulfill(status=404, body='')
         val = state['first']
         if req.method == 'POST':
             val = urllib.parse.parse_qs(req.post_data or '').get('ddlSemester', [val])[0]
