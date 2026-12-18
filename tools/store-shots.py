@@ -1,6 +1,6 @@
 """Store screenshots (1280x800) and the small promo tile (440x280) for the portal add-on.
 
-Fills tools/mock-portal.html (a mock of the CTU Grade View page with the same structure the add-on
+Fills tools/mock-portal.html (a local mock of the CTU Grade View page, not in the repo, with the same structure the add-on
 reads) with a made-up student, instructors, subjects and grades for five semesters. No saved portal
 page and no real personal data is used. Then loads the real extension in Chromium, routes the portal
 URL to the mock (the dropdown's form POST returns the chosen semester), runs "Load all semesters"
@@ -84,6 +84,8 @@ def build():
 
 def main():
     tmp = tempfile.mkdtemp(prefix='gwa-shots-')
+    if not os.path.isfile(MOCK):
+        raise SystemExit('Missing ' + MOCK + ' (the mock portal page is kept locally, not in the repo).')
     pages = build()
     os.makedirs(OUT, exist_ok=True)
     state = {'first': '12026'}

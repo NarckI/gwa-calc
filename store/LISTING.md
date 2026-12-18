@@ -15,7 +15,7 @@ and Edge Add-ons. Copy the text from the sections below into the store forms.
 
 The screenshots use **made-up data** (student "Dela Cruz, Juan M.", invented instructors and grades, no
 photos, no CTU logo). Rebuild them with
-`~/Applications/web-scraper/.venv/bin/python tools/store-shots.py` (uses the mock page `tools/mock-portal.html`, no saved portal page needed).
+`~/Applications/web-scraper/.venv/bin/python tools/store-shots.py` (needs the local mock page `tools/mock-portal.html`, kept out of the repo).
 
 ## Privacy policy URL
 
