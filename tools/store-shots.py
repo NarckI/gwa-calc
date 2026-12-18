@@ -69,9 +69,13 @@ def build(dst):
             shutil.copy(p, files)
     shutil.copy(os.path.join(SRC_FILES, 'default_user.jpg'), files)
     page = page.replace('./Grade View_files/', '/files/')
+    # a panel saved along with the page (declarative shadow DOM, holds real grades): drop it whole
+    page = re.sub(r'<div id="ctu-gwa-panel">(?:<template[^>]*>.*?</template>)?</div>', '', page, flags=re.S)
+    assert 'ctu-gwa-panel' not in page
     page = re.sub(r'/files/[0-9A-F]{40,}\.jpg', '/files/default_user.jpg', page)
     page = re.sub(r'(name="__(?:VIEWSTATE|EVENTVALIDATION)"[^>]*value=")[^"]*', r'\1', page)
     page = re.sub(r'REAL STUDENT NAME', 'DELA CRUZ, JUAN M.', page)
+    page = re.sub(r'(class="student-name">)[^<]*', r'\1DELA CRUZ, JUAN M.', page)  # whoever saved the page
     page = page.replace('</head>', '<style>.fas,.fa,.far{display:none!important}</style></head>', 1)  # icon font not saved
     page = page.replace('<img src="/files/ctu_logo.PNG" alt="Logo">', '<span style="display:inline-block;width:40px"></span>')
     # grid template: header row + first data row
@@ -81,11 +85,18 @@ def build(dst):
     for val, subs in SEMS.items():
         rows = ''
         for i, (ins, mis, code, desc, units, grade) in enumerate(subs):
-            r = re.sub(r'<span>[^<]*</span>', '<span>' + html.escape(ins) + '</span>', row, count=1)
+            # instructor: plain name, or a name inside an appraisal link when the page was saved before evaluation
+            r = re.sub(r'<span>(?:<a[^>]*>)?[^<]*(?:</a>)?</span>', '<span data-idno="DEMO">' + html.escape(ins) + '</span>', row, count=1)
             r = re.sub(r'<td>CS71\s*</td><td>CC 112L\s*</td><td>[^<]*</td><td>3.00</td>',
                        '<td>%s</td><td>%s</td><td>%s</td><td>%s</td>' % (mis, code, desc, units), r)
-            r = r.replace('lblFinal_0" title="Final Grade">1.6<', 'lblFinal_%d" title="Final Grade">%s<' % (i, grade))
-            r = r.replace('lblCompletion_0', 'lblCompletion_%d' % i).replace('ctl00_0', 'ctl00_%d' % i)
+            # grade cells: rebuilt as posted (or blank) grades, whether the saved page showed grades or locks
+            r = re.sub(r'<span id="GridView1_lblFinal_0"[^>]*>[^<]*</span>',
+                       '<span id="GridView1_lblFinal_%d" title="Final Grade">%s</span>' % (i, grade), r)
+            r = re.sub(r'<span id="GridView1_lblCompletion_0"[^>]*>[^<]*</span>',
+                       '<span id="GridView1_lblCompletion_%d" title="Completion Grade"></span>' % i, r)
+            r = r.replace('ctl00_0', 'ctl00_%d' % i)
+            r = re.sub(r'(<input id="GridView1_ctl00_%d" type="checkbox"[^>]*?)( disabled="disabled">)' % i, r'\1 checked="checked"\2', r)  # evaluated
+            r = re.sub(r'data-(?:id|seccode)="[^"]*"', '', r)
             r = re.sub(r'data-idno="[^"]*"', 'data-idno="DEMO"', r)
             r = re.sub(r'data-sysemcode="[^"]*"', 'data-sysemcode="%s"' % val, r)
             rows += r
@@ -160,10 +171,6 @@ def main():
         pg.wait_for_function("() => document.querySelector('#ddlSemester').value === '22025' && document.getElementById('ctu-gwa-panel')")
         pg.wait_for_timeout(1500)
         shoot('screenshot-3-complete-semester.png')
-        # 4: support box
-        pg.evaluate("() => document.getElementById('ctu-gwa-panel').shadowRoot.querySelector('[data-a=support]').click()")
-        pg.wait_for_timeout(1500)
-        shoot('screenshot-4-support.png')
         ctx.close()
         if errs:
             print('page errors:', errs)

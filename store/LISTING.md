@@ -9,7 +9,7 @@ and Edge Add-ons. Copy the text from the sections below into the store forms.
 |---|---|---|
 | Package | `dist/ctu-gwa-extension.zip` (run `./tools/build-extension.sh` first) | all |
 | Store icon 128×128 | `store/store-icon-128.png` (96 px artwork, 16 px padding) | Chrome, Edge (Edge accepts 128×128; 300×300 is only recommended) |
-| Screenshots 1280×800 | `store/screenshot-1-current-semester.png` … `-4-support.png` | all (Chrome takes up to 5, AMO any size) |
+| Screenshots 1280×800 | `store/screenshot-1-current-semester.png` … `-3-complete-semester.png` | all (Chrome takes up to 5, AMO any size) |
 | Small promo tile 440×280 | `store/promo-small-440x280.png` | Chrome, Edge |
 | Privacy policy | https://narcki.github.io/gwa-calc/privacy.html | all |
 
