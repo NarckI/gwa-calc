@@ -1,5 +1,9 @@
 # GWA Calculator
 
+[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/narck) [![GCash / Maya](https://img.shields.io/badge/GCash%20%2F%20Maya-QR-007DFE)](.github/gcash-qr.png)
+
+**Pinoy?** Tip via GCash or Maya: scan the [QR code](.github/gcash-qr.png) with your GCash, Maya or bank app.
+
 A free general weighted average (GWA) calculator and Latin honors checker for Filipino college students.
 
 - Enter or paste grades and units per semester (copy lines straight from the school portal)
