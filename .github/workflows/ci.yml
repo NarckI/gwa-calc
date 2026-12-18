@@ -1,0 +1,48 @@
+# Node unit tests, a rebuild check (committed extension/gwa.js, userscript and portal.html must match
+# the sources) and the offline Chromium checks in tests/test_history.py (installed ZIP, userscript,
+# both bookmarklets against a fake portal page; nothing reaches the real CTU portal).
+# Runs on pushes to other branches and on pull requests; release.yml calls it on every push to main.
+name: CI
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Rebuild and check committed outputs are up to date
+        run: |
+          npm run build
+          # The zip holds file timestamps, so it changes on every build: compare its contents instead.
+          git diff --exit-code -- . ':(exclude)dist/ctu-gwa-extension.zip' || {
+            echo "::error::Generated files are stale: run npm run build and commit the result"; exit 1; }
+          mkdir -p /tmp/new /tmp/old
+          unzip -q dist/ctu-gwa-extension.zip -d /tmp/new
+          git show HEAD:dist/ctu-gwa-extension.zip > /tmp/old.zip && unzip -q /tmp/old.zip -d /tmp/old
+          diff -r /tmp/old /tmp/new || {
+            echo "::error::dist/ctu-gwa-extension.zip is stale: run npm run build and commit it"; exit 1; }
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Offline browser tests
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium
+          python tests/test_history.py

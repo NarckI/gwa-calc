@@ -1,6 +1,6 @@
 # GWA Calculator
 
-[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/narck) [![GCash / Maya](https://img.shields.io/badge/GCash%20%2F%20Maya-QR-007DFE)](.github/gcash-qr.png)
+[![CI](https://github.com/NarckI/gwa-calc/actions/workflows/release.yml/badge.svg)](https://github.com/NarckI/gwa-calc/actions/workflows/release.yml) [![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/narck) [![GCash / Maya](https://img.shields.io/badge/GCash%20%2F%20Maya-QR-007DFE)](.github/gcash-qr.png)
 
 **Pinoy?** Tip via GCash or Maya: scan the [QR code](.github/gcash-qr.png) with your GCash, Maya or bank app.
 
@@ -70,6 +70,10 @@ a Ko-fi link and optional links to other tools. `config.js` and `img/` are not c
 ```bash
 node tests/test_gwa.js
 ```
+
+CI (`.github/workflows/ci.yml`) runs `npm test`, checks that the committed build outputs match a fresh
+`npm run build`, and runs the offline Chromium checks in `tests/test_history.py`. Pushing to main with a new
+version in `extension/manifest.json` publishes a GitHub release with the ZIP and the userscript (`release.yml`).
 
 ## License
 

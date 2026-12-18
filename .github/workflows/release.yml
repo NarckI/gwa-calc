@@ -1,0 +1,41 @@
+# Publishes a GitHub release with the add-on ZIP and the userscript whenever a push to main carries
+# an add-on version (extension/manifest.json) that has no release yet. Runs CI first and releases
+# nothing unless it passes. Bump the manifest version, run npm run build, commit, push.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Release new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver=$(node -p "require('./extension/manifest.json').version")
+          us=$(sed -n 's|^// @version *||p' dist/ctu-gwa.user.js)
+          if [ "$ver" != "$us" ]; then
+            echo "::error::manifest $ver != userscript $us: run npm run build"; exit 1
+          fi
+          if gh release view "v$ver" >/dev/null 2>&1; then
+            echo "v$ver is already released: nothing to do"; exit 0
+          fi
+          gh release create "v$ver" --target "$GITHUB_SHA" --title "v$ver" --generate-notes \
+            dist/ctu-gwa-extension.zip dist/ctu-gwa.user.js
