@@ -52,7 +52,7 @@ python3 tests/test_history.py  # optional offline checks with Playwright Chromiu
 
 Store submission: `store/LISTING.md` (listing text, privacy answers, reviewer notes), `store/*.png` (screenshots with
 made-up data, promo tile, store icon), `privacy.html`. Icons: `python3 tools/make-icons.py`. Screenshots:
-`tools/store-shots.py` (Playwright, needs a saved copy of the portal grades page; it scrubs all personal data).
+`tools/store-shots.py` (Playwright, runs on the mock portal page `tools/mock-portal.html` with made-up data).
 
 ## Run
 
