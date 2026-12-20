@@ -7,7 +7,6 @@
 <meta name="description" content="Unofficial add-on, not made by CTU: see your semester and cumulative GWA, Dean's list and Latin honors check right on the CTU grade portal.">
 <link rel="stylesheet" href="style.css">
 <style>
-  .card{overflow-wrap:anywhere} .card summary{cursor:pointer;padding:8px 0}
   .steps li{margin:6px 0}.bm{display:inline-block;padding:10px 16px;border-radius:10px;background:#0f766e;color:#fff;font-weight:700;text-decoration:none;cursor:grab}
   textarea.code{width:100%;height:80px;font:12px monospace;margin-top:8px}
   .card{background:#fff;border:1px solid #e2e6ee;border-radius:14px;padding:16px 18px;margin:16px 0}
@@ -21,64 +20,33 @@
 <main class="wrap">
   <section class="intro">
     <h1>Your GWA on the CTU grade portal</h1>
-    <p>See your general weighted average (GWA) above your grades without typing each subject by hand. This free tool was made by a student and is independent of Cebu Technological University.</p>
-    <p>Choose your setup once. <a href="#computer">Computer</a> · <a href="#phone">Android Chrome or Brave / iPhone Safari</a> · <a href="#firefox-android">Android Firefox</a></p>
-    <p>Already installed? <a href="#grades">Check your grades</a> or <a href="#help">get help</a>.</p>
+    <p><b>Unofficial: this add-on is not made by, endorsed by or connected to Cebu Technological University.</b> It was made by a student.</p>
+    <p>An unofficial add-on for Cebu Technological University students. Open your grades page on the portal and it shows your semester GWA, a Dean's list check, and your cumulative GWA with a Latin honors check, right above the grades table.</p>
   </section>
 
-  <section class="card" id="computer">
-    <h2>Install the extension on a computer</h2>
+  <div class="card">
+    <h2>How it works</h2>
+    <ul class="steps">
+      <li>It reads only the grades you can see on the page. A subject with a lock icon stays locked: evaluate your instructor on the portal to see that grade. Locked and not-yet-posted subjects are left out and the GWA is marked as partial.</li>
+      <li>Nothing is sent anywhere. A local hash of your student ID separates saved histories on this device. Select a semester to see yours. After updating from 0.2, reload all semesters and re-enter earlier totals. Click <b>Load all semesters</b> once and it opens each semester in the portal's dropdown for you, the same as picking them by hand, then comes back. Semesters the portal doesn't list can be added in the "Earlier semesters" box (GWA and units from your records).</li>
+      <li>PE and PATHFIT count and NSTP doesn't, by default. A switch for each lets you count or leave out any of them.</li>
+      <li>Dean’s List and Latin honors estimates follow the <a href="https://fliphtml5.com/lvtpu/flnw/CTU_Student_Handbook/">2024 CTU Student Handbook</a>. The Dean’s List check excludes NSTP from GPA and requires 18 academic units. You can edit thresholds and plan target grades in the <a href="./">GWA Calculator</a> (use "Copy for gwa-calc" on the portal and paste).</li>
+      <li>Privacy: your grades stay on your device; see the <a href="privacy.html">privacy policy</a>.</li>
+      <li>This is not made by or connected to CTU. Your official grades are the ones on the portal and your registrar records.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>On a computer: browser extension</h2>
     <ol class="steps">
-      <li><a href="dist/ctu-gwa-extension.zip">Download the CTU GWA extension</a>. Find <b>ctu-gwa-extension.zip</b> in your Downloads folder.</li>
-      <li>Right-click the ZIP file and choose <b>Extract All</b> or <b>Extract Here</b>. On a Mac, double-click it. Keep the extracted folder somewhere you can leave it, such as Documents.</li>
-      <li>Open a new tab. Type the address for your browser into the address bar and press Enter.
-        <ul>
-          <li>Chrome — <code>chrome://extensions</code></li>
-          <li>Edge — <code>edge://extensions</code></li>
-          <li>Brave — <code>brave://extensions</code></li>
-        </ul>
-      </li>
-      <li>Turn on <b>Developer mode</b> and click <b>Load unpacked</b>. Select the extracted folder that contains <code>manifest.json</code>. You should see <b>Unofficial GWA Calculator for CTU Students</b> in the extensions list.</li>
+      <li>Download <a href="dist/ctu-gwa-extension.zip"><code>ctu-gwa-extension.zip</code></a> and unzip it.</li>
+      <li>Chrome / Edge / Brave: open <code>chrome://extensions</code>, turn on Developer mode, click "Load unpacked" and pick the unzipped folder.</li>
+      <li>Firefox: open <code>about:debugging#/runtime/this-firefox</code>, click "Load Temporary Add-on" and pick <code>manifest.json</code> (it stays until Firefox restarts).</li>
+      <li>Open your grades on the portal. The GWA box appears above the table.</li>
     </ol>
-    <p><b>Using Firefox?</b> Follow steps 1 and 2. Then open <code>about:debugging#/runtime/this-firefox</code>, click <b>Load Temporary Add-on</b> and select the <code>manifest.json</code> file inside the folder. Repeat this last step after restarting Firefox.</p>
-  </section>
+  </div>
 
-  <section class="card" id="grades">
-    <h2>Check your grades</h2>
-    <ol class="steps">
-      <li>Sign in to the <a href="https://gradeportal.ctu.edu.ph/">CTU Grade Portal</a> in the same browser. Open your grades page. If it was already open during installation, reload it.</li>
-      <li>Choose a semester from the dropdown. The extension runs automatically. If you set up a bookmark, run <b>CTU GWA</b> now.</li>
-      <li>Look above the grades table for <b>Semester GWA</b>. This is your average for the selected term, with subjects weighted by their units.</li>
-      <li>For your overall average, click <b>Get my cumulative GWA</b> or <b>Complete my cumulative GWA</b>. Keep the tab open while the tool switches semesters. It returns to your selected term when finished.</li>
-      <li>Check the count under <b>Cumulative GWA</b>. For example, “2 of 6 semesters loaded” means four terms are still missing. Even at 6 of 6, check for grades marked <b>Not counted yet</b>.</li>
-    </ol>
-    <figure style="margin:1em 0">
-      <img src="store/screenshot-1-current-semester.png" style="width:100%;height:auto" alt="Example of the semester and cumulative GWA panels above the grades table">
-      <figcaption class="muted small">Sample grades. Click a term under <b>GWA per semester</b> to view it.</figcaption>
-    </figure>
-    <p><b>Next time</b> open your grades and choose a semester. When new grades appear, click <b>Refresh all semesters</b> to update your overall average.</p>
-  </section>
-
-  <section class="card" id="help">
-    <h2>Common questions</h2>
-    <details><summary>Why can’t I see the calculator?</summary>
-      <p>Check that the extension is enabled in the browser you used to sign in and has permission to run on gradeportal.ctu.edu.ph. Reload the grades page and select a semester. If the panel is collapsed, click <b>Show</b>. If you use a bookmark, run it again after a page reload.</p>
-    </details>
-    <details><summary>Why is my average partial?</summary>
-      <p>The calculator can only read visible grades. For a locked grade, complete the instructor evaluation on the portal. For an unposted grade, wait for it to appear. Then reopen the semester and refresh your cumulative GWA.</p>
-      <p>If an entire term is missing from the dropdown, open <b>Add earlier semesters · forget saved data</b>. Enter the combined GWA and total units for missing terms only, then click <b>Save</b>. Including a loaded term twice will skew your result.</p>
-    </details>
-    <details><summary>Which subjects count? Are honors official?</summary>
-      <p>By default, PE and PATHFIT count toward GWA and NSTP is excluded. The switches change your GWA and Latin honors estimate. The Dean’s List check uses its own rules.</p>
-      <p>Both honors checks are estimates based on the <a href="https://fliphtml5.com/lvtpu/flnw/CTU_Student_Handbook/">2024 CTU Student Handbook</a>. Confirm eligibility with the registrar. To try different targets, click <b>Copy for gwa-calc</b> and paste your grades into the <a href="./">GWA Calculator</a>.</p>
-    </details>
-    <details><summary>Where are my grades saved?</summary>
-      <p>Grades stay in this browser on this device. A local hash of your student ID keeps histories separate. On a shared computer, select your semester, open <b>Add earlier semesters · forget saved data</b>, choose <b>Forget saved semesters and prior totals</b>, then sign out of the portal. See the <a href="privacy.html">privacy policy</a>.</p>
-      <p>Upgrading from version 0.2? Load your semesters again and re-enter any earlier totals.</p>
-    </details>
-  </section>
-
-  <div class="card" id="phone">
+  <div class="card">
     <h2>On a phone or any browser: bookmark</h2>
     <p>Computer: drag this button to your bookmarks bar, then click it on your portal grades page.</p>
     <p><a class="bm" href="{{BOOKMARKLET}}" onclick="event.preventDefault()">CTU GWA</a></p>
@@ -89,8 +57,7 @@
       <li>Log in to the portal, open your grades page and <b>pick a semester in the dropdown first</b>, so the grades table is showing.</li>
       <li>Tap the <b>address bar</b>, type <b>CTU GWA</b> and tap the suggestion with the <b>star</b> (your bookmark), not a search result. Opening it from the Bookmarks menu doesn't work: Chrome only runs bookmark code that you start from the address bar.</li>
     </ol>
-    <p class="muted small">iPhone (Safari) — Tap <b>Copy bookmark code</b>. Use Share → Add Bookmark and name it <b>CTU GWA</b>. Open Bookmarks, tap Edit, replace its address with the copied code and save. Select a semester on the portal, then open <b>CTU GWA</b> from Bookmarks.</p>
-    <p>Once the panel appears, <a href="#grades">check your grades</a>.</p>
+    <p class="muted small">iPhone (Safari): same idea. Bookmark this page, edit the bookmark's address to the code, then open it from the Bookmarks list while your grades page is open.</p>
     <button class="btn sm" id="copyBm">Copy bookmark code</button> <span class="muted small" id="copied"></span>
     <textarea class="code" id="bmCode" readonly>{{BOOKMARKLET}}</textarea>
     <p class="muted small">One line, about {{KB}} KB. It is the same code as the extension, minified and compressed; it unpacks itself on your phone and doesn't load anything from the internet.</p>
@@ -104,7 +71,7 @@
 
   <div class="card" id="firefox-android">
     <h2>Firefox on Android: Tampermonkey</h2>
-    <p>Firefox for Android won't save a bookmark this long ("Could not edit bookmark"), so use the free Tampermonkey add-on instead. It then runs by itself every time you open the portal, and can load all semesters for you.</p>
+    <p>Firefox for Android won't save a bookmark this long ("Could not edit bookmark"), so use the free Tampermonkey add-on instead. It then runs by itself every time you open the portal, and <b>Load all semesters</b> works too.</p>
     <ol class="steps">
       <li>In Firefox, open the menu → <b>Add-ons</b> → find <b>Tampermonkey</b> and add it.</li>
       <li>Tap <b>Copy userscript</b> below.</li>

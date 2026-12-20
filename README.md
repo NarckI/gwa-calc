@@ -15,6 +15,8 @@ A free general weighted average (GWA) calculator and Latin honors checker for Fi
 
 Everything stays in the browser (local storage). No build step, no libraries, no server.
 
+**CTU students:** [Install and use the grade portal add-on](#ctu-grade-portal-add-on)
+
 ## CTU 2024 estimates
 
 The 1.00–5.00 preset and portal tools use the [2024 CTU Student Handbook](https://fliphtml5.com/lvtpu/flnw/CTU_Student_Handbook/) (Academic Honors §§3–4 and Article 7 §2).
@@ -27,21 +29,81 @@ Latin honors thresholds are 1.200, 1.450 and 1.750. The calculator accepts 2.50 
 
 ![GWA calculator with an example: semester GWA, Dean's list and Latin honors check](screenshots/calculator.png)
 
-The CTU grade portal add-on (made-up data):
-
-![Add-on panel on the CTU grade portal](store/screenshot-1-current-semester.png)
-
 ## CTU grade portal add-on
 
-**First time?** [Follow the step-by-step guide](https://narcki.github.io/gwa-calc/portal.html) to install the add-on on a computer or phone, check your GWA and troubleshoot missing grades.
+This free, student-made tool shows your general weighted average (GWA) above your grades on the CTU portal. It reads the grades you can see, so you don’t have to type them in. CTU does not endorse or maintain it.
 
-`extension/` is an unofficial browser extension (Chrome/Edge/Firefox, Manifest V3) that shows the semester and
-cumulative GWA, Dean's list and Latin honors check on the CTU grade portal's grades page. It uses a local hash of the portal student ID to separate histories. It reads visible grades (a locked subject stays locked until they evaluate the instructor), saves semesters only
-on the device and sends nothing anywhere. `portal.html` explains how to install it and has the same code as a
-one-line compressed bookmarklet (~17 KB, plain ~36 KB fallback) for phones (Chrome/Brave Android, iPhone) and as a Tampermonkey userscript for
-Firefox on Android (`dist/ctu-gwa.user.js`), which won't save long bookmark URLs.
+Choose your device below. Already installed it? [Go straight to checking your GWA](#check-your-gwa).
 
-Completed semesters may omit the student ID. Version 0.3.1 matches those pages by a hash of the displayed name and course within the tab. Grades stay in the tab until a semester supplies the ID. Sign out between students.
+### Install on a computer
+
+1. [Download the extension ZIP file](https://github.com/NarckI/gwa-calc/releases/latest/download/ctu-gwa-extension.zip). Look for **ctu-gwa-extension.zip** in Downloads.
+2. Right-click the file and choose **Extract All** or **Extract Here**. On a Mac, double-click it. Keep the extracted folder somewhere permanent, such as Documents.
+3. Open a new tab. Type the address for your browser into the address bar and press Enter.
+
+   | Browser | Address |
+   | --- | --- |
+   | Chrome | `chrome://extensions` |
+   | Edge | `edge://extensions` |
+   | Brave | `brave://extensions` |
+
+4. Turn on **Developer mode** and click **Load unpacked**.
+5. Select the extracted folder that contains `manifest.json`. You should see **Unofficial GWA Calculator for CTU Students** in the extensions list. You’re ready to [check your GWA](#check-your-gwa).
+
+**Firefox on a computer** — Follow steps 1 and 2. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select the file named `manifest.json` inside the extracted folder. Repeat this last step whenever you restart Firefox.
+
+### Set up on a phone
+
+**Chrome or Brave on Android**
+
+1. Open the [bookmark setup page](https://narcki.github.io/gwa-calc/portal.html#copyBm) and tap **Copy bookmark code**.
+2. Open your browser menu and tap the star to bookmark that page.
+3. Edit the bookmark. Name it **CTU GWA**, replace the entire address (URL) with the code you copied, and save.
+4. On the [CTU Grade Portal](https://gradeportal.ctu.edu.ph/), sign in, open your grades and select a semester.
+5. Tap the address bar, type **CTU GWA** and tap the **starred bookmark suggestion**. Opening it from the Bookmarks menu won’t run the calculator. Repeat this step if you reload the page.
+
+**Safari on iPhone**
+
+1. Open the [bookmark setup page](https://narcki.github.io/gwa-calc/portal.html#copyBm) and tap **Copy bookmark code**.
+2. Tap **Share → Add Bookmark**, name it **CTU GWA** and save.
+3. Open **Bookmarks → Edit**, select **CTU GWA**, replace the address with the copied code and save.
+4. Sign in to the [CTU Grade Portal](https://gradeportal.ctu.edu.ph/), open your grades and select a semester. Open **CTU GWA** from Bookmarks while your grades are on screen.
+
+**Firefox on Android**
+
+1. In Firefox, open **Add-ons** and install **Tampermonkey**.
+2. Open the [Firefox setup section](https://narcki.github.io/gwa-calc/portal.html#firefox-android) and tap **Copy userscript**.
+3. Open **Tampermonkey → Dashboard → +**. Replace all the sample text with what you copied and tap **Save**. The calculator will run automatically on the grades page.
+
+### Check your GWA
+
+1. Sign in to the [CTU Grade Portal](https://gradeportal.ctu.edu.ph/) in the same browser. Open your grades page. If it was already open when you installed the extension, reload it.
+2. Choose a semester from the dropdown. If you set up a phone bookmark, run it now.
+3. Look above the grades table for **Semester GWA**. This is your average for the selected term, weighted by each subject’s units.
+4. For your overall average, click **Get my cumulative GWA** or **Complete my cumulative GWA**. Leave the tab open while the calculator visits each semester and returns to the one you selected.
+5. Check the count under **Cumulative GWA**. For example, “2 of 6 semesters loaded” means four terms are missing. Even at 6 of 6, check for subjects marked **Not counted yet**.
+
+![Example with sample grades showing the CTU calculator above the grades table](store/screenshot-1-current-semester.png)
+
+To revisit a term, select it under **GWA per semester**. When new grades appear, click **Refresh all semesters**.
+
+### Common questions
+
+**Why can’t I see the calculator?** Check that the extension is enabled and allowed to run on `gradeportal.ctu.edu.ph`. Reload the grades page and choose a semester. If you see a collapsed calculator, click **Show**.
+
+**Why is my average partial?** Locked or unposted grades are left out. Complete the instructor evaluation on the portal for a locked subject. For an unposted grade, wait until it appears. Then refresh your semesters.
+
+**What if a semester is missing from the dropdown?** Open **Add earlier semesters · forget saved data**. Enter the combined GWA and total units for the missing terms only, then click **Save**. Adding a loaded term again would count it twice.
+
+**Which subjects count?** By default, PE and PATHFIT count toward GWA and NSTP is excluded. The switches affect GWA and the Latin honors estimate. The Dean’s List check uses separate [CTU rules](#ctu-2024-estimates). Confirm honors eligibility with the registrar.
+
+**Where are my grades saved?** Grades stay in this browser on this device. On a shared computer, open **Add earlier semesters · forget saved data**, click **Forget saved semesters and prior totals**, then sign out of the portal.
+
+### Extension notes for developers
+
+The Manifest V3 extension lives in `extension/`. The build also produces a compressed bookmarklet with a plain fallback in `portal.html` and a Tampermonkey userscript in `dist/ctu-gwa.user.js`.
+
+A local hash of the portal student ID separates histories. Completed semesters may omit the student ID. Version 0.3.1 matches those pages by a hash of the displayed name and course within the tab. Grades stay in the tab until a semester supplies the ID. Sign out between students.
 
 After updating from 0.2, select a semester and load all semesters again. Older shared history stays unused. Re-enter any prior totals.
 
