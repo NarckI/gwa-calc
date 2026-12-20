@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Unofficial GWA Calculator for CTU Students
 // @namespace    gwa-calc
-// @version      0.3.2
+// @version      0.3.3
 // @description  Unofficial, not made by CTU. Semester and cumulative GWA, Dean's list and Latin honors check on the CTU grade portal. Works offline; sends nothing anywhere.
 // @match        https://gradeportal.ctu.edu.ph/*
 // @grant        none
@@ -398,6 +398,7 @@
   const LABEL = { pe: 'Count PE', pathfit: 'Count PATHFIT', nstp: 'Count NSTP' };
   const SHORT = { pe: 'PE', pathfit: 'PATHFIT', nstp: 'NSTP' };
   const STATE = { locked: '\ud83d\udd12 locked', pending: 'not posted', unknown: '?' };
+
   // ---------- panel ----------
   const host = document.createElement('div');
   host.id = 'ctu-gwa-panel';

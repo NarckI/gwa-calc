@@ -132,6 +132,7 @@
   const LABEL = { pe: 'Count PE', pathfit: 'Count PATHFIT', nstp: 'Count NSTP' };
   const SHORT = { pe: 'PE', pathfit: 'PATHFIT', nstp: 'NSTP' };
   const STATE = { locked: '🔒 locked', pending: 'not posted', unknown: '?' };
+
   // ---------- panel ----------
   const host = document.createElement('div');
   host.id = 'ctu-gwa-panel';
