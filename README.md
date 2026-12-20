@@ -33,6 +33,8 @@ The CTU grade portal add-on (made-up data):
 
 ## CTU grade portal add-on
 
+**First time?** [Follow the step-by-step guide](https://narcki.github.io/gwa-calc/portal.html) to install the add-on on a computer or phone, check your GWA and troubleshoot missing grades.
+
 `extension/` is an unofficial browser extension (Chrome/Edge/Firefox, Manifest V3) that shows the semester and
 cumulative GWA, Dean's list and Latin honors check on the CTU grade portal's grades page. It uses a local hash of the portal student ID to separate histories. It reads visible grades (a locked subject stays locked until they evaluate the instructor), saves semesters only
 on the device and sends nothing anywhere. `portal.html` explains how to install it and has the same code as a
