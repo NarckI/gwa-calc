@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Unofficial GWA Calculator for CTU Students
 // @namespace    gwa-calc
-// @version      0.3.3
+// @version      0.3.4
 // @description  Unofficial, not made by CTU. Semester and cumulative GWA, Dean's list and Latin honors check on the CTU grade portal. Works offline; sends nothing anywhere.
 // @match        https://gradeportal.ctu.edu.ph/*
 // @grant        none
@@ -293,22 +293,14 @@
     return ids.size === 1 ? [...ids][0] || null : null;
   }
   // Completed terms can have plain instructor names and no student ID.
-  const linkKey = KEY + 'tab-profile', pendingKey = KEY + 'pending';
   function profile() {
     const card = document.querySelector('.student-profile-card');
     const name = P.clean(card?.querySelector('.student-name')?.textContent || '');
     const course = P.clean(card?.querySelector('.student-course')?.textContent || '');
     return name && course ? JSON.stringify([name, course]) : '';
   }
-  function clearLink() {
-    sessionStorage.removeItem(linkKey);
-    sessionStorage.removeItem(pendingKey);
-  }
   document.addEventListener('click', e => {
-    if (e.target.closest('#btnLogout')) {
-      clearLink();
-      sessionStorage.removeItem(scanKey);
-    }
+    if (e.target.closest('#btnLogout')) sessionStorage.removeItem(scanKey);
   }, true);
   function identity() {
     const id = account(), who = profile();
@@ -327,31 +319,29 @@
         notice = 'Stopped because the student profile changed.';
       } else target.loadAll.profile = fingerprint;
     }
-    let key = owner, pending = null;
-    if (fingerprint) {
-      let link = JSON.parse(sessionStorage.getItem(linkKey) || 'null');
-      if (link?.fingerprint !== fingerprint ||
-          (link.owner && (typeof link.owner !== 'string' || !link.owner.startsWith(KEY) ||
-           !/^[a-f0-9]{64}$/.test(link.owner.slice(KEY.length)) || (owner && link.owner !== owner)))) {
-        clearLink();
-        link = {fingerprint};
-      }
-      if (owner) link.owner = owner;
-      sessionStorage.setItem(linkKey, JSON.stringify(link));
-      key = link.owner || pendingKey;
-      pending = JSON.parse(sessionStorage.getItem(pendingKey) || 'null');
-    }
-    const record = key === pendingKey ? pending : await load(key);
-    if (target !== db) return;
-    if (identity() !== identityKey) return render();
+    // A profile starts with its own grades. Once verified, it points to one
+    // account. A second ID permanently disables lookup by this profile.
+    const slot = fingerprint && KEY + 'profile:' + fingerprint.slice(KEY.length);
+    if (!owner) watchedSlot = slot;
+    const match = slot && await load(slot);
+    if (target !== db || identity() !== identityKey) return render();
+    const conflict = match?.ambiguous || (match?.owner && owner && match.owner !== owner);
+    const key = owner || (!conflict && (match?.owner || slot));
+    const record = key && (key === slot ? match : await load(key));
+    if (target !== db || identity() !== identityKey) return render();
     recordKey = key;
-    if (record || pending) {
-      const {terms, include, hidden, prior} = record || pending;
-      Object.assign(db, {terms, include, hidden, prior});
+    if (slot && owner && !match?.ambiguous && match?.owner !== owner) {
+      // Commit the account before replacing the temporary copy of its grades.
+      profileUpdate = {[slot]: conflict ? {ambiguous: true} : {owner}};
+      if (!conflict && db.loadAll?.owner === slot) db.loadAll.owner = owner;
     }
-    if (pending && owner) {
-      Object.assign(db.terms, pending.terms);
-      if (db.loadAll?.owner === pendingKey) db.loadAll.owner = owner;
+    if (conflict && !owner) notice = 'Multiple students match this name and course. Select a semester with a student ID.';
+    else if (notice.startsWith('Multiple students match')) notice = '';
+    const fallback = !conflict && owner && match?.terms ? match : null;
+    if (record || fallback) {
+      const {terms, include, hidden, prior} = record || fallback;
+      Object.assign(db, {terms, include, hidden, prior});
+      if (record && fallback) Object.assign(db.terms, fallback.terms);
     }
     if (window.__ctuGwaBookmarklet) db.hidden = false;
     loading = false;
@@ -359,12 +349,32 @@
   }
   const ext = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
 
+  // An ID in another tab can replace profile grades with a link or disable
+  // the link. Reopen before this tab can save over that change.
+  let watchedSlot = null;
+  function refreshProfile(value) {
+    if (!watchedSlot || (!value?.owner && !value?.ambiguous)) return;
+    bound = null;
+    render();
+  }
+  if (ext) chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && watchedSlot) refreshProfile(changes[watchedSlot]?.newValue);
+  });
+  else window.addEventListener('storage', e => {
+    if (watchedSlot && e.key === watchedSlot) {
+      try { refreshProfile(JSON.parse(e.newValue)); } catch { /* Ignore invalid page data. */ }
+    }
+  });
+
   const fresh = () => ({ terms: {}, include: {...P.INCLUDE}, hidden: false, prior: { gwa: '', units: '' } });
-  let bound = null, loading = false, forgotten = null, recordKey = null;
+  let bound = null, loading = false, forgotten = null, recordKey = null, profileUpdate = null;
   let db = {...fresh(), loadAll: resumeScan()};
-  const load = key => new Promise(resolve => {
-    if (ext) chrome.storage.local.get(key, v => resolve(v?.[key]));
-    else try { resolve(JSON.parse(localStorage.getItem(key))); } catch { resolve(null); }
+  const load = key => new Promise((resolve, reject) => {
+    if (ext) chrome.storage.local.get(key, v => {
+      if (chrome.runtime.lastError) reject(chrome.runtime.lastError);
+      else resolve(v?.[key]);
+    });
+    else resolve(JSON.parse(localStorage.getItem(key)));
   });
   function save() {
     const {loadAll, ...record} = db;
@@ -373,21 +383,19 @@
       else sessionStorage.removeItem(scanKey);
     } catch { notice = 'This tab cannot save loading progress.'; }
     if (!recordKey || loading || identity() !== bound) return;
-    const key = recordKey;
-    if (key === pendingKey) {
-      try { sessionStorage.setItem(key, JSON.stringify(record)); }
-      catch { notice = 'Unable to save grades in this tab.'; }
-      return;
-    }
+    const update = profileUpdate;
+    const values = {[recordKey]: record, ...update};
     const committed = () => {
-      if (key === recordKey && bound === identity() && profile()) sessionStorage.removeItem(pendingKey);
+      if (profileUpdate === update) profileUpdate = null;
     };
-    if (ext) chrome.storage.local.set({[key]: record}, () => {
+    if (ext) chrome.storage.local.set(values, () => {
       if (chrome.runtime.lastError) notice = 'Unable to save history in this browser.';
       else committed();
     });
-    else try { localStorage.setItem(key, JSON.stringify(record)); committed(); }
-    catch { notice = 'Unable to save history in this browser.'; }
+    else try {
+      for (const [key, value] of Object.entries(values)) localStorage.setItem(key, JSON.stringify(value));
+      committed();
+    } catch { notice = 'Unable to save history in this browser.'; }
   }
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -491,7 +499,7 @@
       return finishLoadAll('Stopped because the account or semester changed.');
     }
     if (acct !== bound) {
-      bound = acct; recordKey = null;
+      bound = acct; recordKey = null; profileUpdate = null; watchedSlot = null;
       forgotten = null;
       db = {...fresh(), loadAll: scan};
       root.replaceChildren();
@@ -508,6 +516,7 @@
       }
     }
     if (loading) return;
+    if (scan && acct && !recordKey) return finishLoadAll(notice || 'Could not verify the student account.');
     if (scan && recordKey && scan.owner && scan.owner !== recordKey)
       return finishLoadAll('Stopped because the account changed.');
     if (scan && recordKey && !scan.owner) { scan.owner = recordKey; save(); }
@@ -520,8 +529,6 @@
       return;
     }
     if (grid && !acct) notice = 'Account unavailable. Current grades only. History is disabled.';
-    if (recordKey === pendingKey) notice = 'Grades saved in this tab until a semester provides your student ID.';
-    else if (notice.startsWith('Grades saved in this tab')) notice = '';
     if (acct && notice.startsWith('Account unavailable')) notice = '';
 
     const data = P.read(document);

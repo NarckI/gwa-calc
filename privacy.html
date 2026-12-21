@@ -16,7 +16,7 @@
 <main class="wrap">
   <section class="intro">
     <h1>Privacy policy</h1>
-    <p>For the browser extension and bookmark "Unofficial GWA Calculator for CTU Students" and the GWA Calculator web page. Last updated 20 December 2026.</p>
+    <p>For the browser extension and bookmark "Unofficial GWA Calculator for CTU Students" and the GWA Calculator web page. Last updated 21 December 2026.</p>
     <p><b>Short version: your grades stay on your device. Nothing is collected, sent or sold.</b></p>
   </section>
 
@@ -34,7 +34,7 @@
     <h2>What it stores, and where</h2>
     <ul>
       <li>The grades of the semesters you open, your Count PE / PATHFIT / NSTP choices and any earlier-semester GWA you type are saved <b>only in your browser</b> (the extension's local storage, or the page's local storage for the bookmark). They are used only to show your semester and cumulative GWA.</li>
-      <li>The current tab keeps the semester loading queue in session storage. Some semesters omit the student ID. The calculator hashes the displayed student name and course to match those pages within this tab. Session storage holds that hash, the linked account hash and any grades awaiting a student ID. Without an ID those grades stay in the tab only. “Forget saved semesters and prior totals” (under "Add earlier semesters · forget saved data" in the add-on) clears the current account’s grades and prior totals. Older shared records remain unused. For a bookmark or userscript, clearing portal site data removes all local histories and may sign you out. Removing the extension deletes everything it saved.</li>
+      <li>The current tab keeps the semester loading queue in session storage. When a semester omits your student ID, the calculator uses a local hash of your displayed name and course to save and restore grades across tabs. Opening a semester with an ID links that history to your account. If two IDs match the same profile, the calculator disables lookup by name and course. Use separate browser profiles for students with identical names and courses because the calculator cannot tell them apart before it sees both IDs. “Forget saved semesters and prior totals” (under "Add earlier semesters · forget saved data" in the add-on) clears the current account’s grades and prior totals. Older shared records remain unused. For a bookmark or userscript, clearing portal site data removes all local histories and may sign you out. Removing the extension deletes everything it saved.</li>
       <li>The GWA Calculator web page saves what you type in your browser's local storage in the same way.</li>
     </ul>
   </div>

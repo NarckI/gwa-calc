@@ -103,7 +103,7 @@ To revisit a term, select it under **GWA per semester**. When new grades appear,
 
 The Manifest V3 extension lives in `extension/`. The build also produces a compressed bookmarklet with a plain fallback in `portal.html` and a Tampermonkey userscript in `dist/ctu-gwa.user.js`.
 
-A local hash of the portal student ID separates histories. Completed semesters may omit the student ID. Version 0.3.1 matches those pages by a hash of the displayed name and course within the tab. Grades stay in the tab until a semester supplies the ID. Sign out between students.
+When a semester omits your student ID, the calculator uses a local hash of your displayed name and course to save and restore grades across tabs. Opening a semester with an ID links that history to your account. If two IDs match the same profile, the calculator disables lookup by name and course. Use separate browser profiles for students with identical names and courses because the calculator cannot tell them apart before it sees both IDs.
 
 After updating from 0.2, select a semester and load all semesters again. Older shared history stays unused. Re-enter any prior totals.
 

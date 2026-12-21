@@ -74,6 +74,43 @@ def check(page, name, source=None):
     page.close()
 
 
+def check_profile(context, source=None):
+    # Only the browser profile persists between visits. No tab storage is reused.
+    def visit(term, expected, student=None):
+        page = context.new_page()
+        body = PAGE.replace('student-alpha', student or 'student-alpha')
+        if not student:
+            body = body.replace('data-idno="${id}"', '')
+        page.route('**/*', lambda r: r.fulfill(content_type='text/html', body=body)
+                   if r.request.url == URL else r.abort())
+        page.goto(URL)
+        if source:
+            page.evaluate(source)
+        page.select_option('select', term)
+        panel = page.locator('#ctu-gwa-panel')
+        panel.get_by_text(f'{expected} of 2 semesters loaded', exact=False).first.wait_for(timeout=5000)
+        if expected == 2:
+            assert panel.locator('.cum .huge').inner_text() == '1.75'
+        if source:
+            data = page.evaluate('JSON.stringify(localStorage)')
+            assert 'Demo Name' not in data and 'student-alpha' not in data
+        return page
+
+    visit('12024', 1).close()
+    visit('22024', 2).close()
+    visit('12024', 2).close()
+    visit('22024', 2, 'student-alpha').close()
+    open_tab = visit('12024', 2)
+    visit('22024', 1, 'student-beta').close()
+    open_tab.get_by_text('Multiple students match', exact=False).first.wait_for(timeout=3000)
+    open_tab.close()
+    page = visit('12024', 1)
+    page.get_by_text('Multiple students match', exact=False).first.wait_for(timeout=3000)
+    page.close()
+    visit('22024', 2, 'student-alpha').close()
+    print('PASS fresh tabs, profile migration and conflicting IDs')
+
+
 with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp) / 'extension'
     with zipfile.ZipFile('dist/ctu-gwa-extension.zip') as z:
@@ -82,9 +119,15 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         str(Path(tmp) / 'profile'), channel='chromium', headless=True,
         args=[f'--disable-extensions-except={path}', f'--load-extension={path}']
     ) as context:
+        check_profile(context)
+    with pw.chromium.launch_persistent_context(
+        str(Path(tmp) / 'existing'), channel='chromium', headless=True,
+        args=[f'--disable-extensions-except={path}', f'--load-extension={path}']
+    ) as context:
         check(context.new_page(), 'installed ZIP')
     browser = pw.chromium.launch()
     check(browser.new_page(), 'userscript', Path('dist/ctu-gwa.user.js').read_text())
     for name, code in re.findall(r'id="(bmCode|bmPlain)" readonly>([^<]+)', Path('portal.html').read_text()):
         check(browser.new_page(), name, urllib.parse.unquote(html.unescape(code)[11:]))
+    check_profile(browser.new_context(), Path('dist/ctu-gwa.user.js').read_text())
     browser.close()
