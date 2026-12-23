@@ -1,0 +1,6 @@
+{
+  "version": {
+    "compatibility": ["firefox", "android"],
+    "approval_notes": "This extension only runs on https://gradeportal.ctu.edu.ph/ (a university grade portal that needs a student login, so it can't be tested without an account). On the grades page it reads the visible grades table, computes the grade-weighted average (GWA) and shows it in a box above the table (shadow DOM). The \"storage\" permission keeps the semesters the student has opened in local extension storage for the cumulative GWA. No data leaves the device. No remote code. The package is the unprocessed source: nothing is minified or bundled."
+  }
+}

@@ -96,4 +96,6 @@ The extension is unofficial and says so in its name, in the box ("Unofficial · 
 
 1. Raise `"version"` in `extension/manifest.json` (e.g. 0.1.0 → 0.1.1).
 2. `./tools/build-extension.sh` and `node tests/test_gwa.js && node tests/test_portal.js`.
-3. Upload the new `dist/ctu-gwa-extension.zip` in each store's dashboard.
+3. Commit and push to master. `release.yml` makes the GitHub release and submits the version to Firefox Add-ons
+   (needs the repo secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`; reviewer notes and compatibility are in `tools/amo-metadata.json`).
+4. Upload the new `dist/ctu-gwa-extension.zip` in the Chrome and Edge dashboards.

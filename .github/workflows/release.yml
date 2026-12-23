@@ -1,6 +1,8 @@
 # Publishes a GitHub release with the add-on ZIP and the userscript whenever a push to master carries
 # an add-on version (extension/manifest.json) that has no release yet. Runs CI first and releases
 # nothing unless it passes. Bump the manifest version, run npm run build, commit, push.
+# The firefox job then submits the same version to Firefox Add-ons (AMO) if AMO doesn't have it yet.
+# It needs the repo secrets AMO_JWT_ISSUER and AMO_JWT_SECRET and does nothing without them.
 name: Release
 
 on:
@@ -39,3 +41,31 @@ jobs:
           fi
           gh release create "v$ver" --target "$GITHUB_SHA" --title "v$ver" --generate-notes \
             dist/ctu-gwa-extension.zip dist/ctu-gwa.user.js
+
+  firefox:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Submit new version to Firefox Add-ons
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -z "$WEB_EXT_API_KEY" ] || [ -z "$WEB_EXT_API_SECRET" ]; then
+            echo "::notice::AMO_JWT_ISSUER / AMO_JWT_SECRET are not set: Firefox upload skipped"; exit 0
+          fi
+          status=$(node tools/amo-status.js)
+          if [ "$status" = present ]; then
+            echo "Firefox Add-ons already has this version: nothing to do"; exit 0
+          fi
+          # Compatibility is in amo-metadata.json because without it AMO drops Firefox for Android.
+          npx --yes --ignore-scripts web-ext@10.10.0 sign --no-input --no-config-discovery \
+            --channel=listed --source-dir=extension --artifacts-dir="$RUNNER_TEMP/amo" \
+            --amo-metadata=tools/amo-metadata.json --approval-timeout=0
