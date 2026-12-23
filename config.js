@@ -1,4 +1,4 @@
-/* Optional local settings for the calculator. */
+/* Optional settings for the calculator. This file is public: keep private details out of it. */
 window.TS_CONFIG = {
   site_name: 'GWA Calculator',
   links: [                            // other free tools / services shown under the calculator (optional)

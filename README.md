@@ -122,7 +122,7 @@ made-up data, promo tile, store icon), `privacy.html`. Icons: `python3 tools/mak
 
 Open `index.html`, or `python3 -m http.server 8799` in this folder.
 
-To customize the site name, contact details or links, copy `config.example.js` to `config.js` and edit the copy.
+To customize the site name, contact details or links, edit `config.js`.
 
 ## Tests
 
