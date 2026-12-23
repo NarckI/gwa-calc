@@ -66,5 +66,11 @@ eq('userscript ASCII, no huge lines, no early GridView1 exit',
   [/[^\x00-\x7e]/.test(us), us.split('\n').every((l) => l.length <= 400), /GridView1['"]\)\)\s*return/.test(us), /__ctuGwaBookmarklet\s*=\s*1/.test(us)], [false, true, false, false]);
 eq('dist userscript = portal copy', fs.readFileSync(path.join(__dirname, '../dist/ctu-gwa.user.js'), 'utf8') === us, true);
 
+// In a Firefox content script the top-level `this` is not `window` (in Chrome it is), and content.js reads window.*
+const vm = require('vm');
+const ffWindow = {}, ffScope = vm.createContext({ window: ffWindow });
+for (const f of ['gwa.js', 'portal-read.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../extension', f), 'utf8'), ffScope);
+eq('Firefox content script finds the engine and reader on window', [typeof ffWindow.GWA, typeof ffWindow.CTUPortal], ['object', 'object']);
+
 console.log(ok + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

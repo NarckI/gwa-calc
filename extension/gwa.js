@@ -165,4 +165,4 @@
 
   if (typeof module !== 'undefined' && module.exports) module.exports = G;
   else root.GWA = G;
-})(this);
+})(typeof window !== 'undefined' ? window : this); // Firefox content scripts: this is not window

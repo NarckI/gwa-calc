@@ -76,4 +76,4 @@
 
   if (typeof module !== 'undefined' && module.exports) module.exports = P;
   else root.CTUPortal = P;
-})(this);
+})(typeof window !== 'undefined' ? window : this); // Firefox content scripts: this is not window
