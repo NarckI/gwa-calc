@@ -35,7 +35,14 @@ This free, student-made tool shows your general weighted average (GWA) above you
 
 Choose your device below. Already installed it? [Go straight to checking your GWA](#check-your-gwa).
 
-### Install on a computer
+### Firefox (computer or Android)
+
+1. In Firefox, open the [add-on page](https://addons.mozilla.org/firefox/addon/unofficial-ctu-gwa-calculator/) and choose **Add to Firefox**, then confirm. It updates by itself.
+2. You’re ready to [check your GWA](#check-your-gwa).
+
+If you used the Tampermonkey userscript before, turn it off or delete it in Tampermonkey first. The add-on saves semesters separately, so load them again once.
+
+### Chrome, Edge or Brave on a computer
 
 1. [Download the extension ZIP file](https://github.com/NarckI/gwa-calc/releases/latest/download/ctu-gwa-extension.zip). Look for **ctu-gwa-extension.zip** in Downloads.
 2. Right-click the file and choose **Extract All** or **Extract Here**. On a Mac, double-click it. Keep the extracted folder somewhere permanent, such as Documents.
@@ -50,9 +57,7 @@ Choose your device below. Already installed it? [Go straight to checking your GW
 4. Turn on **Developer mode** and click **Load unpacked**.
 5. Select the extracted folder that contains `manifest.json`. You should see **Unofficial GWA Calculator for CTU Students** in the extensions list. You’re ready to [check your GWA](#check-your-gwa).
 
-**Firefox on a computer** — Follow steps 1 and 2. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select the file named `manifest.json` inside the extracted folder. Repeat this last step whenever you restart Firefox.
-
-### Set up on a phone
+### Other phone browsers
 
 **Chrome or Brave on Android**
 
@@ -68,12 +73,6 @@ Choose your device below. Already installed it? [Go straight to checking your GW
 2. Tap **Share → Add Bookmark**, name it **CTU GWA** and save.
 3. Open **Bookmarks → Edit**, select **CTU GWA**, replace the address with the copied code and save.
 4. Sign in to the [CTU Grade Portal](https://gradeportal.ctu.edu.ph/), open your grades and select a semester. Open **CTU GWA** from Bookmarks while your grades are on screen.
-
-**Firefox on Android**
-
-1. In Firefox, open **Add-ons** and install **Tampermonkey**.
-2. Open the [Firefox setup section](https://narcki.github.io/gwa-calc/portal.html#firefox-android) and tap **Copy userscript**.
-3. Open **Tampermonkey → Dashboard → +**. Replace all the sample text with what you copied and tap **Save**. The calculator will run automatically on the grades page.
 
 ### Check your GWA
 
