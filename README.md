@@ -1,6 +1,7 @@
 # GWA Calculator
 
 [![CI](https://github.com/NarckI/gwa-calc/actions/workflows/release.yml/badge.svg)](https://github.com/NarckI/gwa-calc/actions/workflows/release.yml)
+[![Firefox Add-ons](https://img.shields.io/amo/v/unofficial-ctu-gwa-calculator?label=Firefox%20Add-ons)](https://addons.mozilla.org/firefox/addon/unofficial-ctu-gwa-calculator/)
 
 A free general weighted average (GWA) calculator and Latin honors checker for Filipino college students.
 
@@ -15,7 +16,8 @@ A free general weighted average (GWA) calculator and Latin honors checker for Fi
 
 Everything stays in the browser (local storage). No build step, no libraries, no server.
 
-**CTU students:** [Install and use the grade portal add-on](#ctu-grade-portal-add-on)
+**CTU students:** The grade portal add-on is now live on [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/unofficial-ctu-gwa-calculator/) for computers and Android.
+Using another browser? See [all install options](#ctu-grade-portal-add-on).
 
 ## CTU 2024 estimates
 
@@ -36,6 +38,8 @@ This free, student-made tool shows your general weighted average (GWA) above you
 Choose your device below. Already installed it? [Go straight to checking your GWA](#check-your-gwa).
 
 ### Firefox (computer or Android)
+
+The extension is live on Firefox Add-ons, so there is no ZIP file or developer mode to set up.
 
 1. In Firefox, open the [add-on page](https://addons.mozilla.org/firefox/addon/unofficial-ctu-gwa-calculator/) and choose **Add to Firefox**, then confirm. It updates by itself.
 2. You’re ready to [check your GWA](#check-your-gwa).
