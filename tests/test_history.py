@@ -30,6 +30,11 @@ picker.onchange = () => setTimeout(() => show('student-alpha'), 250);
 </script>"""
 
 
+def opened(panel, term):
+    # Saved totals already show on the blank page, so wait for the semester itself.
+    panel.get_by_text('GWA · ' + {'12024': 'First', '22024': 'Second'}[term], exact=True).wait_for()
+
+
 def check(page, name, source=None):
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -52,6 +57,7 @@ def check(page, name, source=None):
     if source:
         page.evaluate(source)
     page.select_option('#ddlSemester', '12024')
+    opened(panel, '12024')
     panel.get_by_text('2 of 2 semesters loaded', exact=False).first.wait_for()
     assert panel.locator('.cum .huge').inner_text() == '1.75'
     page.evaluate("picker.value='22024'; GridView1.rows[1].cells[5].innerText='4.00'")
@@ -74,6 +80,85 @@ def check(page, name, source=None):
     page.close()
 
 
+def check_return(context, source=None):
+    """A returning student sees saved totals before picking a semester or clicking anything."""
+    def visit(name='Demo Name', student='student-alpha'):
+        page = context.new_page()
+        page.set_default_timeout(12000)
+        body = PAGE.replace('Demo Name', name).replace('student-alpha', student)
+        page.route('**/*', lambda r: r.fulfill(content_type='text/html', body=body)
+                   if r.request.url == URL else r.abort())
+        page.goto(URL)
+        if source:
+            page.evaluate(source)
+        return page, page.locator('#ctu-gwa-panel')
+
+    def shows(panel, count, gwa):
+        panel.get_by_text(f'{count} of 2 semesters loaded', exact=False).first.wait_for(timeout=5000)
+        assert panel.locator('.cum .huge').inner_text() == gwa, panel.locator('.cum').inner_text()
+
+    page, panel = visit()
+    shows(panel, 0, '?.??')
+    panel.locator('.cta').click()
+    page.wait_for_function("!sessionStorage['gwa-calc-portal-v2:scan']")
+    shows(panel, 2, '1.75')
+    page.close()
+
+    # New tab, no semester picked: totals are back and the big load button is gone.
+    page, panel = visit()
+    shows(panel, 2, '1.75')
+    assert page.input_value('#ddlSemester') == ''
+    assert panel.locator('.cta').count() == 0
+    panel.get_by_text('Showing your saved grades', exact=False).wait_for()
+    # Refreshing from the blank page still works.
+    panel.locator('[data-a=loadall]').click()
+    page.wait_for_function("!sessionStorage['gwa-calc-portal-v2:scan']")
+    panel.get_by_text('All semesters loaded.', exact=False).first.wait_for()
+    shows(panel, 2, '1.75')
+    page.close()
+
+    # Another student on the same browser sees nothing of the first one.
+    page, panel = visit('Other Name', 'student-beta')
+    shows(panel, 0, '?.??')
+    page.close()
+
+    # Same name and course but a different ID: totals are no longer shown before the ID is known.
+    page, panel = visit(student='student-beta')
+    page.select_option('select', '22024')
+    opened(panel, '22024')
+    shows(panel, 1, '2.00')
+    page.close()
+    page, panel = visit()
+    panel.get_by_text('Multiple students match', exact=False).first.wait_for()
+    shows(panel, 0, '?.??')
+    # Loading all from here is still allowed: it stops only where no ID can be read.
+    panel.locator('.cta').click()
+    page.wait_for_function("picker.value !== ''")
+    page.close()
+    page, panel = visit()
+    page.select_option('select', '22024')
+    opened(panel, '22024')
+    shows(panel, 2, '1.75')
+
+    # Forgetting from the blank page clears the saved record too.
+    page.close()
+    page, panel = visit('Third Name', 'student-gamma')
+    page.select_option('select', '22024')
+    opened(panel, '22024')
+    shows(panel, 1, '2.00')
+    page.close()
+    page, panel = visit('Third Name', 'student-gamma')
+    shows(panel, 1, '2.00')
+    panel.locator('summary').first.click()
+    panel.locator('[data-a=forget]').click()
+    shows(panel, 0, '?.??')
+    page.close()
+    page, panel = visit('Third Name', 'student-gamma')
+    shows(panel, 0, '?.??')
+    page.close()
+    print('PASS saved totals on the blank start page')
+
+
 def check_profile(context, source=None):
     # Only the browser profile persists between visits. No tab storage is reused.
     def visit(term, expected, student=None):
@@ -88,6 +173,7 @@ def check_profile(context, source=None):
             page.evaluate(source)
         page.select_option('select', term)
         panel = page.locator('#ctu-gwa-panel')
+        opened(panel, term)
         panel.get_by_text(f'{expected} of 2 semesters loaded', exact=False).first.wait_for(timeout=5000)
         if expected == 2:
             assert panel.locator('.cum .huge').inner_text() == '1.75'
@@ -121,6 +207,11 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     ) as context:
         check_profile(context)
     with pw.chromium.launch_persistent_context(
+        str(Path(tmp) / 'returning'), channel='chromium', headless=True,
+        args=[f'--disable-extensions-except={path}', f'--load-extension={path}']
+    ) as context:
+        check_return(context)
+    with pw.chromium.launch_persistent_context(
         str(Path(tmp) / 'existing'), channel='chromium', headless=True,
         args=[f'--disable-extensions-except={path}', f'--load-extension={path}']
     ) as context:
@@ -130,4 +221,5 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
     for name, code in re.findall(r'id="(bmCode|bmPlain)" readonly>([^<]+)', Path('portal.html').read_text()):
         check(browser.new_page(), name, urllib.parse.unquote(html.unescape(code)[11:]))
     check_profile(browser.new_context(), Path('dist/ctu-gwa.user.js').read_text())
+    check_return(browser.new_context(), Path('dist/ctu-gwa.user.js').read_text())
     browser.close()

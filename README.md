@@ -100,7 +100,9 @@ To revisit a term, select it under **GWA per semester**. When new grades appear,
 
 **Which subjects count?** By default, PE and PATHFIT count toward GWA and NSTP is excluded. The switches affect GWA and the Latin honors estimate. The Dean’s List check uses separate [CTU rules](#ctu-2024-estimates). Confirm honors eligibility with the registrar.
 
-**Where are my grades saved?** Grades stay in this browser on this device. On a shared computer, open **Add earlier semesters · forget saved data**, click **Forget saved semesters and prior totals**, then sign out of the portal.
+**Do I have to load my semesters every time?** No. Load them once. The next time you open the grades page in the same browser, your saved totals appear right away, even before you choose a semester. Click **↻ Refresh all semesters** when new grades are posted.
+
+**Where are my grades saved?** Grades stay in this browser on this device. Each student number has its own saved copy. On a shared computer, open **Add earlier semesters · forget saved data**, click **Forget saved semesters and prior totals**, then sign out of the portal.
 
 ### Extension notes for developers
 

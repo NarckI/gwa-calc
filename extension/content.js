@@ -227,7 +227,9 @@
   }
   function render() {
     const grid = document.getElementById('GridView1');
-    const acct = grid ? identity() : null;
+    // Before a semester is picked there is no student ID yet, but the profile card already leads to the
+    // student's saved record, so a returning student sees their totals without loading anything.
+    const acct = grid || document.getElementById('ddlSemester') ? identity() : null;
     const scan = db.loadAll;
     if (scan && currentTerm() !== scan.expect) {
       return finishLoadAll('Stopped because the account or semester changed.');
@@ -250,7 +252,7 @@
       }
     }
     if (loading) return;
-    if (scan && acct && !recordKey) return finishLoadAll(notice || 'Could not verify the student account.');
+    if (scan && grid && acct && !recordKey) return finishLoadAll(notice || 'Could not verify the student account.');
     if (scan && recordKey && scan.owner && scan.owner !== recordKey)
       return finishLoadAll('Stopped because the account changed.');
     if (scan && recordKey && !scan.owner) { scan.owner = recordKey; save(); }
@@ -474,6 +476,7 @@
       '</div>';
   }
 
+  const savedOn = (ids) => ids.map((id) => db.terms[id].saved || '').sort().pop();
   // No semester picked yet (no grades table): a small box under the semester picker with the
   // cumulative GWA so far, the counting ticks and Load all semesters.
   function renderStart() {
@@ -490,7 +493,8 @@
       '<div class="top"><span class="t">GWA calculator</span><span class="tag" title="This box is added by a student-made browser add-on. It is not part of the CTU grade portal.">Unofficial · not made by CTU</span></div>' +
       '<div class="cards one">' + cumCard(cum, ids, opts, pr) + '</div>' +
       semTiles(ids, opts, '') + priorBox(opts) +
-      '<div class="s">Select a semester to view your saved history and grades.</div>' +
+      '<div class="s">' + (ids.length ? 'Showing your saved grades' + (savedOn(ids) ? ' (last updated ' + esc(savedOn(ids)) + ')' : '') + '. Select a semester to see its subjects.'
+        : 'Select a semester to view your saved history and grades.') + '</div>' +
       '<div class="foot"><b>Unofficial: not made by, endorsed by or connected to Cebu Technological University.</b> Reads only the grades shown on the portal; nothing is sent anywhere.</div></div>';
   }
 
