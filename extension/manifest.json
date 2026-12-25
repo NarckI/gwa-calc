@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Unofficial GWA Calculator for CTU Students",
   "short_name": "GWA (unofficial)",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "Unofficial, not made by CTU. Shows your semester and cumulative GWA, Dean's list and Latin honors check on the CTU grade portal.",
   "icons": {
     "16": "icons/icon16.png",
