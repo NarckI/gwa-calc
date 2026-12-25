@@ -102,6 +102,8 @@ To revisit a term, select it under **GWA per semester**. When new grades appear,
 
 **Do I have to load my semesters every time?** No. Load them once. The next time you open the grades page in the same browser, your saved totals appear right away, even before you choose a semester. Click **↻ Refresh all semesters** when new grades are posted.
 
+**What does the extension icon do?** Click it to see your version, what’s new and a link to this source code. After an update, the same information appears once in a card on your grades page.
+
 **Where are my grades saved?** Grades stay in this browser on this device. Each student number has its own saved copy. On a shared computer, open **Add earlier semesters · forget saved data**, click **Forget saved semesters and prior totals**, then sign out of the portal.
 
 ### Extension notes for developers

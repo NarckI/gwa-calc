@@ -72,5 +72,11 @@ const ffWindow = {}, ffScope = vm.createContext({ window: ffWindow });
 for (const f of ['gwa.js', 'portal-read.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../extension', f), 'utf8'), ffScope);
 eq('Firefox content script finds the engine and reader on window', [typeof ffWindow.GWA, typeof ffWindow.CTUPortal], ['object', 'object']);
 
+// every file the manifest and the popup use must be in the ZIP
+const man = require('../extension/manifest.json'), popup = fs.readFileSync(path.join(__dirname, '../extension/popup.html'), 'utf8');
+const packed = fs.readFileSync(path.join(__dirname, '../tools/build-extension.sh'), 'utf8').match(/ctu-gwa-extension\.zip (manifest[^)]*)\)/)[1].split(' ');
+const used = [...man.content_scripts[0].js, man.action.default_popup, ...[...popup.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1])];
+eq('ZIP has every script and the popup', used.filter((f) => !packed.includes(f)), []);
+
 console.log(ok + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

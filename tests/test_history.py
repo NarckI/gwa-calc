@@ -1,5 +1,6 @@
 """Offline Chromium regression checks. Run from the repo root after npm run build."""
 import html
+import json
 import re
 import tempfile
 import urllib.parse
@@ -159,6 +160,66 @@ def check_return(context, source=None):
     print('PASS saved totals on the blank start page')
 
 
+def check_update(playwright, folder, tmp):
+    """The popup always links to the source. The update card shows only after an update, until closed."""
+    repo = 'https://github.com/NarckI/gwa-calc'
+    manifest = folder / 'manifest.json'
+    current = json.loads(manifest.read_text())
+
+    def session(version, visit):
+        manifest.write_text(json.dumps({**current, 'version': version}))
+        with playwright.chromium.launch_persistent_context(
+            str(Path(tmp) / 'updating'), channel='chromium', headless=True,
+            args=[f'--disable-extensions-except={folder}', f'--load-extension={folder}']
+        ) as context:
+            context.route('https://**/*', lambda r: r.fulfill(
+                content_type='text/html', body=PAGE if r.request.url == URL else 'other page'))
+            page = context.new_page()
+            page.goto(URL)
+            page.select_option('select', '12024')
+            opened(page.locator('#ctu-gwa-panel'), '12024')
+            page.wait_for_timeout(300)
+            visit(context, page, page.locator('#ctu-gwa-update'))
+
+    def fresh_install(context, page, card):
+        assert card.count() == 0
+        page.goto('chrome://extensions')
+        ext = page.evaluate("chrome.developerPrivate.getExtensionsInfo().then(x => x.find(e => e.name === '" + current['name'] + "').id)")
+        page.goto(f'chrome-extension://{ext}/popup.html')
+        assert page.locator('#version').inner_text() == '9.0.0'
+        assert page.locator('#news li').count() > 0
+        with context.expect_page() as opened_page:
+            page.locator('#source').click()
+        assert opened_page.value.url == repo
+
+    def updated(context, page, card):
+        card.get_by_text('updated to 9.0.1', exact=False).wait_for()
+        page.reload()
+        card.get_by_text('updated to 9.0.1', exact=False).wait_for()
+        card.locator('button').click()
+        card.wait_for(state='detached')
+        page.reload()
+        page.wait_for_timeout(500)
+        assert card.count() == 0
+
+    def updated_again(context, page, card):
+        with context.expect_page() as opened_page:
+            card.locator('a').click()
+        assert opened_page.value.url == repo
+        card.wait_for(state='detached')
+
+    session('9.0.0', fresh_install)
+    session('9.0.1', updated)
+    session('9.0.2', updated_again)
+    session('9.0.2', lambda context, page, card: page.wait_for_timeout(300) or no_card(card))
+    manifest.write_text(json.dumps(current))
+    print('PASS popup and update card')
+
+
+def no_card(card):
+    assert card.count() == 0
+
+
 def check_profile(context, source=None):
     # Only the browser profile persists between visits. No tab storage is reused.
     def visit(term, expected, student=None):
@@ -216,6 +277,7 @@ with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         args=[f'--disable-extensions-except={path}', f'--load-extension={path}']
     ) as context:
         check(context.new_page(), 'installed ZIP')
+    check_update(pw, path, tmp)
     browser = pw.chromium.launch()
     check(browser.new_page(), 'userscript', Path('dist/ctu-gwa.user.js').read_text())
     for name, code in re.findall(r'id="(bmCode|bmPlain)" readonly>([^<]+)', Path('portal.html').read_text()):

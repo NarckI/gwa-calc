@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GWA Calculator (unofficial)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-width: 320px; padding: 16px; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1d2433; background: #fff; }
+  main { max-width: 420px; margin: 0 auto; }
+  header { display: flex; gap: 12px; align-items: center; }
+  h1 { margin: 0; font-size: 16px; }
+  h2 { margin: 16px 0 6px; font-size: 13px; }
+  p { margin: 0; }
+  .s { font-size: 12px; color: #5b6478; }
+  ul { margin: 0; padding-left: 18px; font-size: 13px; }
+  li { margin: 4px 0; }
+  .b { display: block; margin-top: 8px; padding: 10px 14px; border: 1px solid #c9d0de; border-radius: 10px; background: #f6f8fc; color: #1d2433; font-weight: 600; text-align: center; text-decoration: none; }
+  .b:hover { background: #eaeef6; }
+  .b.pri { margin-top: 16px; border-color: #1f5fbf; background: #1f5fbf; color: #fff; }
+  .b.pri:hover { background: #174f9f; }
+  .b:focus-visible { outline: 3px solid #f2c94c; outline-offset: 2px; }
+  footer { margin-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icons/icon48.png" width="40" height="40" alt="">
+    <div><h1>GWA Calculator for CTU</h1><p class="s">Unofficial · version <span id="version"></span></p></div>
+  </header>
+  <h2>What’s new</h2>
+  <ul id="news"></ul>
+  <a class="b pri" id="source" target="_blank" rel="noopener noreferrer">View the source code on GitHub</a>
+  <a class="b" href="https://gradeportal.ctu.edu.ph/viewgrade" target="_blank" rel="noopener noreferrer">Open my grades</a>
+  <footer class="s">Free and open source. Made by a student, not by CTU. Your grades stay in this browser.</footer>
+</main>
+<script src="news.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

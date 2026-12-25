@@ -64,7 +64,7 @@ Free to use.
 - **Single purpose:**
   Shows the student's semester and cumulative GWA, Dean's list and Latin honors check on the CTU grade portal's grades page, computed from the grades shown on that page.
 - **Permission justification, `storage`:**
-  Uses a local hash of the portal student ID to separate histories and a hash of the displayed name and course to restore grades when the ID is missing. Saves the grades of semesters the student has opened, and their Count PE/PATHFIT/NSTP choices, in chrome.storage.local so the cumulative GWA can be shown across semesters. Stays on the device.
+  Uses a local hash of the portal student ID to separate histories and a hash of the displayed name and course to restore grades when the ID is missing. Saves the grades of semesters the student has opened, and their Count PE/PATHFIT/NSTP choices, in chrome.storage.local so the cumulative GWA can be shown across semesters. Also saves the version number last seen, to show what changed once after an update. Stays on the device.
 - **Host permission justification (content script on `https://gradeportal.ctu.edu.ph/*`):**
   The add-on only works on the CTU grade portal: it reads the grades table on that page and shows the GWA box above it. It runs on no other site.
 - **Remote code:** No, I am not using remote code. (All JavaScript is in the package.)
@@ -94,7 +94,7 @@ The extension is unofficial and says so in its name, in the box ("Unofficial · 
 
 ## Each update
 
-1. Raise `"version"` in `extension/manifest.json` (e.g. 0.1.0 → 0.1.1).
+1. Raise `"version"` in `extension/manifest.json` (e.g. 0.1.0 → 0.1.1) and rewrite the items in `extension/news.js` (shown in the popup and the update card).
 2. `./tools/build-extension.sh` and `node tests/test_gwa.js && node tests/test_portal.js`.
 3. Commit and push to master. `release.yml` makes the GitHub release and submits the version to Firefox Add-ons
    (needs the repo secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`; reviewer notes and compatibility are in `tools/amo-metadata.json`).
