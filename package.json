@@ -4,7 +4,7 @@
   "description": "Build tools only: the app and the add-on have no runtime dependencies.",
   "scripts": {
     "build": "sh tools/build-extension.sh",
-    "test": "node tests/test_gwa.js && node tests/test_csv.js && node tests/test_portal.js"
+    "test": "node tests/test_gwa.js && node tests/test_csv.js && node tests/test_share.js && node tests/test_portal.js"
   },
   "devDependencies": {
     "terser": "^5.36.0"

@@ -76,7 +76,7 @@
       (isFinite(res.gwa) ? '<div class="award">' + (h.award ? '<b>Estimated range · ' + h.award + '</b>' : h.byGwa ? '<b>GWA is in the ' + h.byGwa + ' range</b>, but:' : '<b>Not in the Latin honors range yet</b>') +
         (h.why.length ? '<ul>' + h.why.map((w) => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '') + '</div>' : '') +
       '<table class="ladder">' + levels.map(([n, v]) => '<tr class="' + (h.byGwa === n ? 'on' : '') + '"><td>' + n + '</td><td style="text-align:right">' + (S.lower ? v.toFixed(2) + ' or better' : v + ' and up') + '</td></tr>').join('') + '</table>' +
-      (isFinite(res.gwa) ? '<div class="row" style="margin:12px 0 0"><button class="btn sm" id="copySum">Copy summary</button><button class="btn sm" onclick="print()">Print / PDF</button><button class="btn sm" id="saveCsv">Save as CSV</button></div>' : '');
+      (isFinite(res.gwa) ? '<div class="row" style="margin:12px 0 0"><button class="btn sm" id="copySum">Copy summary</button><button class="btn sm" onclick="print()">Print / PDF</button><button class="btn sm" id="saveCsv">Save as CSV</button><button class="btn sm" id="shareLink">Copy a link</button></div>' : '');
   }
   function summaryText() {
     const S = scale();
@@ -147,6 +147,7 @@
   }
 
   // ---------- CSV file ----------
+  const termList = (terms, S) => '<ul class="csv">' + terms.map((t) => { const g = G.compute(t.subjects, S); return '<li><b>' + esc(t.name || 'Semester') + '</b> · ' + t.subjects.length + ' subject' + (t.subjects.length === 1 ? '' : 's') + (isFinite(g.gwa) ? ' · GWA ' + show(g.gwa) : '') + '</li>'; }).join('') + '</ul>';
   async function openCsv(file) {
     const d = $('#dlg');
     let r;
@@ -161,8 +162,7 @@
     const S = scale(), n = r.terms.reduce((a, t) => a + t.subjects.length, 0);
     const odd = [].concat(...r.terms.map((t) => t.subjects)).filter((s) => G.readGrade(s.grade, S).error).length;
     const empty = !allSubjects().some((s) => s.name || s.grade !== '');
-    d.innerHTML = '<form method="dialog" id="cForm"><h2 style="margin-top:0">Grades in this file</h2><ul class="csv">' +
-      r.terms.map((t) => { const g = G.compute(t.subjects, S); return '<li><b>' + esc(t.name || 'Semester') + '</b> · ' + t.subjects.length + ' subject' + (t.subjects.length === 1 ? '' : 's') + (isFinite(g.gwa) ? ' · GWA ' + show(g.gwa) : '') + '</li>'; }).join('') + '</ul>' +
+    d.innerHTML = '<form method="dialog" id="cForm"><h2 style="margin-top:0">Grades in this file</h2>' + termList(r.terms, S) +
       (odd ? '<p class="small"><b>' + odd + ' of ' + n + ' grades don’t fit the ' + esc(S.name) + ' scale.</b> If that is the wrong scale, cancel and change Grading scale first.</p>' : '') +
       (r.skipped ? '<p class="muted small">' + r.skipped + ' row' + (r.skipped === 1 ? '' : 's') + ' without a grade or units left out.</p>' : '') +
       (empty ? '' : '<label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px"><input type="checkbox" id="cReplace"> Replace the semesters I have now</label>') +
@@ -181,6 +181,40 @@
     a.download = 'grades.csv';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  // ---------- link ----------
+  async function copyLink() {
+    const url = location.href.split('#')[0] + '#' + await window.GWALINK.write(st);
+    try { await navigator.clipboard.writeText(url); toast('Link copied. Anyone who has it can see these grades.'); }
+    catch (e) { prompt('Copy this link. Anyone who has it can see these grades.', url); }
+  }
+  async function openLink() {
+    if (!/^#g=/.test(location.hash)) return;
+    const hash = location.hash, d = $('#dlg');
+    history.replaceState(null, '', location.pathname + location.search); // so that a reload keeps later changes
+    if (d.open) d.close();
+    let r;
+    try { r = await window.GWALINK.read(hash, G.SCALES); } catch (e) {
+      d.innerHTML = '<form method="dialog"><h2 style="margin-top:0">This link doesn’t work</h2><p>It may have been cut off. Ask for it again, or copy all of it.</p><button class="btn primary">OK</button></form>';
+      return d.showModal();
+    }
+    const S = G.SCALES[r.scale], all = G.compute([].concat(...r.terms.map((t) => t.subjects)), S);
+    const empty = !allSubjects().some((s) => s.name || s.grade !== '');
+    d.innerHTML = '<form method="dialog" id="lForm"><h2 style="margin-top:0">Grades from a link</h2>' + termList(r.terms, S) +
+      (isFinite(all.gwa) ? '<p><b>Cumulative GWA ' + show(all.gwa) + '</b> · ' + all.units + ' units</p>' : '') +
+      '<p class="muted small">Scale: ' + esc(S.name) + '.' + (empty ? '' : ' You already have grades on this device. Opening these replaces them.') + '</p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' + (empty ? '<button class="btn primary" value="ok">Open</button><button class="btn" value="cancel">Cancel</button>'
+        : '<button class="btn primary" value="cancel">Keep my grades</button><button class="btn" value="ok">Replace my grades</button>') + '</div></form>';
+    d.showModal();
+    $('#lForm').addEventListener('submit', (e) => {
+      if (!e.submitter || e.submitter.value !== 'ok') return;
+      st.scale = r.scale; st.rounding = r.rounding;
+      st.terms = r.terms.map((t, i) => ({ name: t.name || termName(i), subjects: t.subjects }));
+      $('#scale').value = st.scale; $('#rounding').value = st.rounding;
+      $('#target').dataset.built = '';
+      renderRules(); renderTerms();
+    });
   }
 
   // ---------- example ----------
@@ -233,6 +267,7 @@
     else if (b.id === 'clearAll') { if (!confirm('Remove all semesters and grades from this browser?')) return; localStorage.removeItem(KEY); location.reload(); }
     else if (b.id === 'openCsv') $('#csvFile').click();
     else if (b.id === 'saveCsv') saveCsv();
+    else if (b.id === 'shareLink') copyLink();
     else if (b.id === 'copySum') { await navigator.clipboard.writeText(summaryText()); toast('Copied'); }
     else if (b.id === 'resetRules') { st.rules[st.scale] = Object.assign({}, G.HONORS[st.scale]); renderRules(); $('#target').dataset.built = ''; refresh(); }
     else if (d.paste !== undefined) pasteDialog(Number(d.paste));
@@ -249,4 +284,6 @@
   if (saved && saved.ctu == null && Object.keys(saved).some(k => saved[k] !== G.HONORS.ph5[k])) saved.ctu = false;
   Object.keys(G.HONORS).forEach((k) => { st.rules[k] = Object.assign({}, G.HONORS[k], st.rules[k] || {}); });
   renderSiteDetails(); renderRules(); renderTerms();
+  openLink();
+  window.addEventListener('hashchange', openLink);
 })();
