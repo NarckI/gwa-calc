@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 <script src="config.js"></script>
 <script src="gwa.js"></script>
+<script src="csv.js"></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -36,7 +37,7 @@
         </select></label>
       </section>
       <div id="terms"></div>
-      <div class="row"><button class="btn primary" id="addTerm">+ Add semester</button><button class="btn ghost" id="sample">Try an example</button><span style="flex:1"></span><button class="btn ghost sm" id="clearAll">Clear all</button></div>
+      <div class="row"><button class="btn primary" id="addTerm">+ Add semester</button><button class="btn" id="openCsv">Open a CSV file</button><input type="file" id="csvFile" accept=".csv,.tsv,.txt,text/csv" hidden><button class="btn ghost" id="sample">Try an example</button><span style="flex:1"></span><button class="btn ghost sm" id="clearAll">Clear all</button></div>
     </div>
     <aside>
       <section class="card summary" id="summary"></section>

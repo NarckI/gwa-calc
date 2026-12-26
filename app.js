@@ -76,7 +76,7 @@
       (isFinite(res.gwa) ? '<div class="award">' + (h.award ? '<b>Estimated range · ' + h.award + '</b>' : h.byGwa ? '<b>GWA is in the ' + h.byGwa + ' range</b>, but:' : '<b>Not in the Latin honors range yet</b>') +
         (h.why.length ? '<ul>' + h.why.map((w) => '<li>' + esc(w) + '</li>').join('') + '</ul>' : '') + '</div>' : '') +
       '<table class="ladder">' + levels.map(([n, v]) => '<tr class="' + (h.byGwa === n ? 'on' : '') + '"><td>' + n + '</td><td style="text-align:right">' + (S.lower ? v.toFixed(2) + ' or better' : v + ' and up') + '</td></tr>').join('') + '</table>' +
-      (isFinite(res.gwa) ? '<div class="row" style="margin:12px 0 0"><button class="btn sm" id="copySum">Copy summary</button><button class="btn sm" onclick="print()">Print / PDF</button></div>' : '');
+      (isFinite(res.gwa) ? '<div class="row" style="margin:12px 0 0"><button class="btn sm" id="copySum">Copy summary</button><button class="btn sm" onclick="print()">Print / PDF</button><button class="btn sm" id="saveCsv">Save as CSV</button></div>' : '');
   }
   function summaryText() {
     const S = scale();
@@ -146,6 +146,43 @@
     });
   }
 
+  // ---------- CSV file ----------
+  async function openCsv(file) {
+    const d = $('#dlg');
+    let r;
+    try {
+      if (file.size > 2e6) throw new Error('This file is too large for a list of grades.');
+      r = window.GWACSV.read(window.GWACSV.decode(await file.arrayBuffer()), scale());
+      if (!r.terms.length) throw new Error('No grades found. The file needs a row with column names such as Subject, Units and Grade.');
+    } catch (e) {
+      d.innerHTML = '<form method="dialog"><h2 style="margin-top:0">Can’t use this file</h2><p>' + esc(e.message) + '</p><button class="btn primary">OK</button></form>';
+      return d.showModal();
+    }
+    const S = scale(), n = r.terms.reduce((a, t) => a + t.subjects.length, 0);
+    const odd = [].concat(...r.terms.map((t) => t.subjects)).filter((s) => G.readGrade(s.grade, S).error).length;
+    const empty = !allSubjects().some((s) => s.name || s.grade !== '');
+    d.innerHTML = '<form method="dialog" id="cForm"><h2 style="margin-top:0">Grades in this file</h2><ul class="csv">' +
+      r.terms.map((t) => { const g = G.compute(t.subjects, S); return '<li><b>' + esc(t.name || 'Semester') + '</b> · ' + t.subjects.length + ' subject' + (t.subjects.length === 1 ? '' : 's') + (isFinite(g.gwa) ? ' · GWA ' + show(g.gwa) : '') + '</li>'; }).join('') + '</ul>' +
+      (odd ? '<p class="small"><b>' + odd + ' of ' + n + ' grades don’t fit the ' + esc(S.name) + ' scale.</b> If that is the wrong scale, cancel and change Grading scale first.</p>' : '') +
+      (r.skipped ? '<p class="muted small">' + r.skipped + ' row' + (r.skipped === 1 ? '' : 's') + ' without a grade or units left out.</p>' : '') +
+      (empty ? '' : '<label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px"><input type="checkbox" id="cReplace"> Replace the semesters I have now</label>') +
+      '<div style="display:flex;gap:8px"><button class="btn primary" value="ok">Add</button><button class="btn" value="cancel">Cancel</button></div></form>';
+    d.showModal();
+    $('#cForm').addEventListener('submit', (e) => {
+      if (e.submitter && e.submitter.value === 'cancel') return;
+      const keep = empty || $('#cReplace').checked ? [] : st.terms.filter((t) => t.subjects.some((s) => s.name || s.grade !== ''));
+      st.terms = keep.concat(r.terms.map((t, i) => ({ name: t.name || termName(keep.length + i), subjects: t.subjects })));
+      renderTerms(); toast(n + ' subject' + (n === 1 ? '' : 's') + ' added');
+    });
+  }
+  function saveCsv() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([window.GWACSV.write(st.terms)], { type: 'text/csv' }));
+    a.download = 'grades.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
   // ---------- example ----------
   function example() {
     const mk = (rows) => rows.map(([name, units, grade, ex]) => ({ name, units, grade, exclude: !!ex }));
@@ -174,7 +211,8 @@
   });
   document.addEventListener('change', (e) => {
     const t = e.target;
-    if (t.id === 'ctu') { rules().ctu = t.checked; renderRules(); refresh(); }
+    if (t.id === 'csvFile') { const f = t.files[0]; t.value = ''; if (f) openCsv(f); }
+    else if (t.id === 'ctu') { rules().ctu = t.checked; renderRules(); refresh(); }
     else if (t.id === 'scale') { st.scale = t.value; renderRules(); renderTerms(); if (allSubjects().some((x) => x.grade !== '')) toast('Grades stay as typed: change them to the new scale'); }
     else if (t.id === 'rounding') { st.rounding = t.value; refresh(); }
   });
@@ -193,6 +231,8 @@
     if (b.id === 'addTerm') { st.terms.push(blankTerm(st.terms.length)); renderTerms(); $$('.term').pop().scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     else if (b.id === 'sample') { if (allSubjects().some((s) => s.grade !== '') && !confirm('Replace your grades with the example?')) return; example(); toast('Example loaded'); }
     else if (b.id === 'clearAll') { if (!confirm('Remove all semesters and grades from this browser?')) return; localStorage.removeItem(KEY); location.reload(); }
+    else if (b.id === 'openCsv') $('#csvFile').click();
+    else if (b.id === 'saveCsv') saveCsv();
     else if (b.id === 'copySum') { await navigator.clipboard.writeText(summaryText()); toast('Copied'); }
     else if (b.id === 'resetRules') { st.rules[st.scale] = Object.assign({}, G.HONORS[st.scale]); renderRules(); $('#target').dataset.built = ''; refresh(); }
     else if (d.paste !== undefined) pasteDialog(Number(d.paste));

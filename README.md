@@ -6,6 +6,7 @@
 A free general weighted average (GWA) calculator and Latin honors checker for Filipino college students.
 
 - Enter or paste grades and units per semester (copy lines straight from the school portal)
+- Open a CSV file with one or more semesters, and save your grades as CSV
 - Semester GWA with a Dean's list check, and cumulative GWA
 - Latin honors check (summa, magna, cum laude) with the lowest-grade rule and INC/DRP/failed grades;
   cutoffs are editable because every school has its own
